@@ -12,8 +12,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
 export const RADIO = 100;
-const TEXTURA_TIERRA = 'https://unpkg.com/three-globe@2.31.0/example/img/earth-blue-marble.jpg';
-const TEXTURA_RELIEVE = 'https://unpkg.com/three-globe@2.31.0/example/img/earth-topology.png';
+// Texturas dentro del build (WebP comprimido): NASA Blue Marble y topografía, vía three-globe
+const TEXTURA_TIERRA = new URL('../assets/texturas/tierra.webp', import.meta.url).href;
+const TEXTURA_RELIEVE = new URL('../assets/texturas/relieve.webp', import.meta.url).href;
 
 export function latLonAVector3(lat, lon, altura = 0) {
     const r = RADIO + altura;

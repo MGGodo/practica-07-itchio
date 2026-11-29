@@ -1,16 +1,18 @@
 <?php
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-
 if (file_exists(__DIR__ . '/vendor/autoload.php')) {
     require __DIR__ . '/vendor/autoload.php';
 } else {
     require __DIR__ . '/Flight.php';
 }
 require __DIR__ . '/db.php';
+require __DIR__ . '/lib/Cors.php';
 require __DIR__ . '/lib/HttpCliente.php';
 require __DIR__ . '/lib/GeoServicios.php';
+
+const VERSION_API = '1.0.0';
+
+// CORS antes de cualquier ruta: el frontend vive en itch.io (otro dominio). Responde el preflight OPTIONS.
+Cors::aplicar(Database::config()['cors']);
 
 // Catálogo mínimo para que el proxy GBIF funcione aunque MySQL no esté disponible
 const ESPECIES_RESPALDO = [
@@ -548,6 +550,24 @@ Flight::route('GET /geo/mapa-densidad', function() {
     echo $r['datos'];
     exit;
 });
+
+// Salud del servicio: el frontend lo consulta al arrancar (timeout 4 s) para decidir entre modo en vivo y modo demo
+function estadoServicio() {
+    $pdo = Database::tryConnection();
+    Flight::json([
+        'ok'       => true,
+        'servicio' => 'Observatorio Global de Cultivos API',
+        'version'  => VERSION_API,
+        'php'      => PHP_VERSION,
+        'curl'     => function_exists('curl_multi_init'),
+        'mysql'    => (bool)$pdo,
+        'cache'    => $pdo ? 'mysql' : 'archivos',
+        'origen'   => $_SERVER['HTTP_ORIGIN'] ?? null,
+        'hora_utc' => gmdate('c'),
+    ]);
+}
+Flight::route('GET /health', 'estadoServicio');
+Flight::route('GET /', 'estadoServicio');
 
 // Ubicaciones de referencia y guardadas (marcadores del globo)
 Flight::route('GET /geo/ubicaciones', function() {

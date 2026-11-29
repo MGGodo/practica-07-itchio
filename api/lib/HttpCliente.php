@@ -8,15 +8,30 @@
  *   3. MISS/expirado → cURL a la API externa (en paralelo con curl_multi cuando hay varias).
  *   4. Respuesta 2xx → se guarda en api_cache con su TTL.
  *   5. Error de red/HTTP con copia expirada → se sirve la copia vieja (STALE, "stale-if-error").
+ *
+ * Si MySQL no está disponible (p. ej. un despliegue en Koyeb sin base de datos), el caché se guarda
+ * en archivos del directorio temporal con el mismo formato, para no repetir llamadas a las APIs.
  */
 class ApiCache {
     public static function clave($fuente, $url) {
         return sha1($fuente . '|' . $url);
     }
 
+    private static function archivo($clave) {
+        $dir = sys_get_temp_dir() . '/observatorio-cache';
+        if (!is_dir($dir)) @mkdir($dir, 0700, true);
+        return $dir . '/' . $clave . '.json';
+    }
+
     public static function leer($clave) {
         $pdo = Database::tryConnection();
-        if (!$pdo) return null;
+        if (!$pdo) {
+            $f = self::archivo($clave);
+            $fila = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
+            if (!$fila) return null;
+            $fila['vigente'] = $fila['expira_ts'] > time() ? 1 : 0;
+            return $fila;
+        }
         try {
             $stmt = $pdo->prepare("SELECT respuesta, expira_en, (expira_en > NOW()) AS vigente FROM api_cache WHERE cache_key = ?");
             $stmt->execute([$clave]);
@@ -37,7 +52,13 @@ class ApiCache {
 
     public static function guardar($clave, $fuente, $url, $cuerpo, $ttl, $httpCode) {
         $pdo = Database::tryConnection();
-        if (!$pdo) return;
+        if (!$pdo) {
+            @file_put_contents(self::archivo($clave), json_encode([
+                'respuesta' => $cuerpo, 'fuente' => $fuente, 'expira_ts' => time() + (int)$ttl,
+                'expira_en' => gmdate('Y-m-d H:i:s', time() + (int)$ttl),
+            ]), LOCK_EX);
+            return;
+        }
         try {
             $stmt = $pdo->prepare("
                 INSERT INTO api_cache (cache_key, fuente, url, respuesta, http_code, bytes, creado_en, expira_en, ultimo_acceso, hits)
@@ -62,7 +83,7 @@ class HttpCliente {
             CURLOPT_CONNECTTIMEOUT => $cfg['curl']['connect_timeout'],
             CURLOPT_ENCODING       => '',
             CURLOPT_HTTPHEADER     => ['Accept: application/json, image/png;q=0.9, */*;q=0.5'],
-            CURLOPT_USERAGENT      => 'Observatorio-Cultivos-P06/1.0' . ($cfg['contacto'] ? ' (' . $cfg['contacto'] . ')' : ''),
+            CURLOPT_USERAGENT      => 'Observatorio-Cultivos/1.0' . ($cfg['contacto'] ? ' (' . $cfg['contacto'] . ')' : ''),
         ]);
     }
 

@@ -5,10 +5,12 @@
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
+html, body { height: 100%; }
 body {
     overflow: hidden;
     background-color: #02060f;
     color: #ecf0f1;
+    overscroll-behavior: none;
 }
 
 /* ---------- Vistas 3D y cambio de modo ---------- */
@@ -72,6 +74,43 @@ body.modo-parcela .solo-globo {
 #mode-bar button.activo { background: #27ae60; box-shadow: 0 0 10px rgba(46, 204, 113, 0.6); }
 #mode-bar .btn-accent { background: #8e44ad; }
 #mode-bar .btn-dark { background: #d35400; }
+#mode-bar .btn-creditos { background: #2c3e50; border: 1px solid #5a7d71; }
+#btn-pantalla-completa { min-width: 38px; font-size: 1rem; }
+
+/* ---------- Banner de modo demo ---------- */
+#banner-demo {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 24px);
+    padding: 7px 10px 7px 14px;
+    border-radius: 10px;
+    background: rgba(120, 72, 6, 0.94);
+    border: 1px solid #f39c12;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    font-size: 0.8rem;
+}
+#banner-demo small { color: #fde2b5; }
+#banner-demo button { background: #d35400; padding: 5px 9px; font-size: 0.74rem; white-space: nowrap; }
+
+/* ---------- Paneles plegables ---------- */
+.btn-plegar {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 1px 7px;
+    font-size: 0.8rem;
+    margin-left: auto;
+    flex: none;
+}
+.btn-plegar::after { content: '▾'; }
+.panel.plegado .btn-plegar::after { content: '▸'; }
+.panel.plegado > :not(.panel-header) { display: none !important; }
+.panel.plegado > .panel-header { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
 
 /* ---------- Paneles ---------- */
 .panel {
@@ -86,6 +125,7 @@ body.modo-parcela .solo-globo {
     z-index: 10;
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
     max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
     overflow-y: auto;
 }
 #controls-panel, #geo-panel { left: 12px; width: 330px; }
@@ -605,8 +645,10 @@ summary { cursor: pointer; font-size: 0.82rem; font-weight: bold; color: #dbd8a0
         padding: 4px;
     }
     #mode-bar button { padding: 6px 8px; font-size: 0.74rem; }
-    .panel { top: 50px; max-height: calc(100vh - 62px); }
+    .panel { top: 50px; max-height: calc(100vh - 62px); max-height: calc(100dvh - 62px); }
     #info-panel { bottom: 170px; }
+    #banner-demo { top: 46px; bottom: auto; }
+    body.con-banner .panel { top: 92px; max-height: calc(100dvh - 104px); }
 }
 
 @media (max-width: 900px) {
@@ -618,6 +660,25 @@ summary { cursor: pointer; font-size: 0.82rem; font-weight: bold; color: #dbd8a0
     #info-panel { left: 12px; width: calc(100vw - 24px); }
     .datos-grid { grid-template-columns: repeat(2, 1fr); }
     .ab-reglas { grid-template-columns: 1fr; }
+}
+
+.modal-creditos { max-width: 720px; }
+.modal-creditos .version { font-size: 0.75rem; color: #94a3b8; }
+.creditos-lema { font-size: 0.95rem !important; color: #e2e8f0 !important; }
+.btn-comenzar { margin-top: 14px; align-self: center; background: #27ae60; padding: 10px 26px; font-size: 0.95rem; }
+
+/* Pantallas pequeñas y celulares: barra compacta, paneles plegados por defecto con el botón ▸ */
+@media (max-width: 600px) {
+    #mode-bar button { padding: 5px 6px; font-size: 0.68rem; }
+    .panel { top: 78px; }
+    #geo-panel { max-height: calc(45dvh - 78px); }
+    #geo-datos, #analytics-panel { max-height: 42dvh; }
+    #banner-demo { bottom: auto; top: 78px; left: 8px; right: 8px; transform: none; max-width: none; font-size: 0.7rem; padding: 5px 8px; }
+    #banner-demo-motivo { display: none; }
+    #banner-demo button { padding: 4px 6px; font-size: 0.66rem; }
+    body.con-banner .panel { top: 128px; }
+    .modal-card { width: 96%; padding: 14px; max-height: 92dvh; }
+    .report-summary { flex-wrap: wrap; }
 }
 
 @media print {

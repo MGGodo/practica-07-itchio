@@ -2,8 +2,9 @@
  * Observatorio Global de Cultivos: controla el globo, el panel de datos reales,
  * el comparador A/B geográfico, el ranking de idoneidad y el guardado de análisis.
  */
+import Chart from 'chart.js/auto';
 import { Globo } from './globo.js';
-import { apiGet, apiPost, urlApi } from './api.js';
+import { apiGet, apiPost, urlDensidad } from './api.js';
 import * as AG from './agronomia.js';
 
 const UBICACIONES_RESPALDO = [
@@ -127,6 +128,7 @@ export function iniciarObservatorio(hooks) {
         lon = ((lon + 540) % 360) - 180;
         globo.setSeleccion(lat, lon);
         $('geo-placeholder').classList.add('hidden');
+        $('geo-datos').classList.remove('plegado');   // en celular el panel puede estar plegado
         $('geo-contenido').classList.add('hidden');
         $('geo-error').classList.add('hidden');
         $('geo-cargando').classList.remove('hidden');
@@ -136,7 +138,9 @@ export function iniciarObservatorio(hooks) {
             estado.punto = { lat, lon, datos, extra };
             renderPunto();
         } catch (err) {
-            $('geo-error').textContent = `⚠️ No se pudieron obtener datos: ${err.message}. ¿Apache está activo en XAMPP?`;
+            $('geo-error').textContent = err.message.startsWith('Modo demo')
+                ? `🗂️ ${err.message}`
+                : `⚠️ No se pudieron obtener datos: ${err.message}`;
             $('geo-error').classList.remove('hidden');
         } finally {
             $('geo-cargando').classList.add('hidden');
@@ -161,7 +165,9 @@ export function iniciarObservatorio(hooks) {
         $('geo-coords').textContent = `${d.lugar?.region ? d.lugar.region + ', ' : ''}${d.lugar?.pais || ''} · ${fmt(p.lat, 3)}°, ${fmt(p.lon, 3)}° · ${fmt(d.clima?.elevacion_m, 0, ' m')}`;
         const fuentes = d.cache_por_fuente || {};
         const hits = Object.values(fuentes).filter(c => c === 'HIT').length;
-        $('geo-cache-info').textContent = `⏱️ ${d.tiempo_ms} ms · caché MySQL: ${hits}/${Object.keys(fuentes).length} fuentes`;
+        $('geo-cache-info').textContent = d.modo_demo
+            ? '🗂️ Datos reales precargados (modo demo)'
+            : `⏱️ ${d.tiempo_ms} ms · caché del servidor: ${hits}/${Object.keys(fuentes).length} fuentes`;
         if (p.extra?.ocurrencia) {
             const o = p.extra.ocurrencia;
             $('geo-cache-info').textContent += ` · 🌿 ocurrencia GBIF ${o[3] || ''} (${o[4] || ''})`;
@@ -317,9 +323,10 @@ export function iniciarObservatorio(hooks) {
     function cargarDensidad(esp) {
         const cargar = (x) => new Promise((ok) => {
             const img = new Image();
+            img.crossOrigin = 'anonymous';   // el backend está en otro dominio: sin CORS el canvas quedaría "contaminado" para WebGL
             img.onload = () => ok(img);
             img.onerror = () => ok(null);
-            img.src = urlApi('/geo/mapa-densidad', { especie_id: esp.id, x });
+            img.src = urlDensidad(esp.id, x);
         });
         Promise.all([cargar(0), cargar(1)]).then(([o, e]) => globo.setDensidad(o, e));
     }
@@ -450,7 +457,7 @@ export function iniciarObservatorio(hooks) {
         const resultados = [];
         for (let i = 0; i < lista.length; i++) {
             const l = lista[i];
-            $('ranking-progreso').textContent = `Consultando ${i + 1}/${lista.length}: ${l.nombre}… (respuestas en caché MySQL son instantáneas)`;
+            $('ranking-progreso').textContent = `Consultando ${i + 1}/${lista.length}: ${l.nombre}… (las respuestas en caché son instantáneas)`;
             try {
                 l.datos = await obtenerDatosPunto(l.lat, l.lon);
                 resultados.push(l);
@@ -521,7 +528,7 @@ export function iniciarObservatorio(hooks) {
         btn.disabled = true;
         try {
             const r = await apiPost('/geo/analisis', payloadAnalisis(p, p.analisis));
-            btn.textContent = `✅ Guardado #${r.id}`;
+            btn.textContent = r.modo_demo ? '✅ Guardado en este navegador' : `✅ Guardado #${r.id}`;
             await cargarGuardados();
             await cargarUbicaciones();
         } catch (err) {
