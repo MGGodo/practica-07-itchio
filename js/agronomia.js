@@ -106,13 +106,13 @@ export const BETA_CO2 = { CAM: 0.35, C3: 0.33, C4: 0.10 };
 export const VARIABLES_LIEBIG = ['temperatura', 'agua', 'luz', 'nutrientes', 'ph'];
 
 export const NOMBRES_VARIABLE = {
-    temperatura: '🌡️ Temperatura media',
-    tmin: '❄️ Mínima extrema',
-    agua: '💧 Agua del suelo',
-    luz: '☀️ Radiación',
-    nutrientes: '🧪 Nutrientes',
-    ph: '🪨 pH del suelo',
-    co2: '🫧 CO₂'
+    temperatura: 'Temperatura media',
+    tmin: 'Mínima extrema',
+    agua: 'Agua del suelo',
+    luz: 'Radiación',
+    nutrientes: 'Nutrientes',
+    ph: 'pH del suelo',
+    co2: 'CO₂'
 };
 
 export const UNIDADES = { temperatura: '°C', tmin: '°C', agua: '%', luz: '%', nutrientes: '%', ph: '', co2: 'ppm' };
@@ -473,10 +473,10 @@ export function puntajeGbif(n) {
 }
 
 export function clasificarIdoneidad(indice) {
-    if (indice >= 75) return { id: 'alta', etiqueta: 'Alta', color: '#2ecc71' };
-    if (indice >= 50) return { id: 'media', etiqueta: 'Media', color: '#f1c40f' };
-    if (indice >= 25) return { id: 'baja', etiqueta: 'Baja', color: '#e67e22' };
-    return { id: 'no_apta', etiqueta: 'No apta', color: '#e74c3c' };
+    if (indice >= 75) return { id: 'alta', etiqueta: 'Alta', color: '#3fa66b' };
+    if (indice >= 50) return { id: 'media', etiqueta: 'Media', color: '#d4a03a' };
+    if (indice >= 25) return { id: 'baja', etiqueta: 'Baja', color: '#d97a3a' };
+    return { id: 'no_apta', etiqueta: 'No apta', color: '#cf5848' };
 }
 
 /**

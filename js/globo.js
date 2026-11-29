@@ -45,7 +45,7 @@ export class Globo {
         this.reloj = new THREE.Clock();
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x02060f);
+        this.scene.background = new THREE.Color(0x0a0d11);
 
         this.camera = new THREE.PerspectiveCamera(45, contenedor.clientWidth / contenedor.clientHeight, 1, 5000);
         this.camera.position.copy(latLonAVector3(18, -95, 230));
@@ -169,7 +169,7 @@ export class Globo {
             }
         }
         const geo = new THREE.BufferGeometry().setFromPoints(puntos);
-        this.reticula = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x9fd3ff, transparent: true, opacity: 0.18 }));
+        this.reticula = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xc9d1db, transparent: true, opacity: 0.12 }));
         this.scene.add(this.reticula);
     }
 
@@ -215,7 +215,7 @@ export class Globo {
     setReferencias(ubicaciones) {
         this.limpiarGrupo(this.grupos.referencias);
         ubicaciones.forEach(u => {
-            const pin = this.crearPin(+u.latitud, +u.longitud, 0x38bdf8, 0.85, { tipo: 'referencia', ubicacion: u });
+            const pin = this.crearPin(+u.latitud, +u.longitud, 0x7cc7bb, 0.85, { tipo: 'referencia', ubicacion: u });
             this.crearEtiqueta(u.nombre, 'ref', pin, 6.2);
             this.grupos.referencias.add(pin);
         });
@@ -234,13 +234,13 @@ export class Globo {
         const normal = latLonAVector3(lat, lon).normalize();
         const anillo = new THREE.Mesh(
             new THREE.RingGeometry(1.4, 2.0, 40),
-            new THREE.MeshBasicMaterial({ color: 0xf1c40f, side: THREE.DoubleSide, transparent: true, depthWrite: false })
+            new THREE.MeshBasicMaterial({ color: 0xe8b44a, side: THREE.DoubleSide, transparent: true, depthWrite: false })
         );
         anillo.position.copy(latLonAVector3(lat, lon, 0.4));
         anillo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
         anillo.userData.pulso = true;
         this.grupos.seleccion.add(anillo);
-        const pin = this.crearPin(lat, lon, 0xf1c40f, 1.1, { tipo: 'seleccion' });
+        const pin = this.crearPin(lat, lon, 0xe8b44a, 1.1, { tipo: 'seleccion' });
         this.grupos.seleccion.add(pin);
     }
 
@@ -248,12 +248,12 @@ export class Globo {
     setAB(a, b) {
         this.limpiarGrupo(this.grupos.ab);
         if (a) {
-            const pin = this.crearPin(a.lat, a.lon, 0x3498db, 1.25, { tipo: 'ab', slot: 'A' });
+            const pin = this.crearPin(a.lat, a.lon, 0x5b93d1, 1.25, { tipo: 'ab', slot: 'A' });
             this.crearEtiqueta(`A · ${a.nombre}`, 'slot-a', pin, 8);
             this.grupos.ab.add(pin);
         }
         if (b) {
-            const pin = this.crearPin(b.lat, b.lon, 0xe67e22, 1.25, { tipo: 'ab', slot: 'B' });
+            const pin = this.crearPin(b.lat, b.lon, 0xcf8b42, 1.25, { tipo: 'ab', slot: 'B' });
             this.crearEtiqueta(`B · ${b.nombre}`, 'slot-b', pin, 8);
             this.grupos.ab.add(pin);
         }
@@ -271,7 +271,7 @@ export class Globo {
             const curva = new THREE.CatmullRomCurve3(puntos);
             const arco = new THREE.Mesh(
                 new THREE.TubeGeometry(curva, 96, 0.35, 8, false),
-                new THREE.MeshBasicMaterial({ color: 0xf1c40f, transparent: true, opacity: 0.85 })
+                new THREE.MeshBasicMaterial({ color: 0xe8b44a, transparent: true, opacity: 0.85 })
             );
             this.grupos.ab.add(arco);
 

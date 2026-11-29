@@ -25,8 +25,8 @@ const fmt = (v, d = 1, suf = '') => (v === null || v === undefined || Number.isN
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const COLOR_ZONA = {
-    optimo: '#2ecc71', suboptimo_bajo: '#f1c40f', suboptimo_alto: '#f1c40f',
-    critico_bajo: '#e67e22', critico_alto: '#e67e22', letal_bajo: '#e74c3c', letal_alto: '#e74c3c'
+    optimo: '#3fa66b', suboptimo_bajo: '#d4a03a', suboptimo_alto: '#d4a03a',
+    critico_bajo: '#d97a3a', critico_alto: '#d97a3a', letal_bajo: '#cf5848', letal_alto: '#cf5848'
 };
 const NOMBRE_ZONA = {
     optimo: 'Óptimo', suboptimo_bajo: 'Subóptimo (bajo)', suboptimo_alto: 'Subóptimo (alto)',
@@ -81,12 +81,12 @@ export function iniciarObservatorio(hooks) {
             }
         } else if (el.tipo === 'ocurrencia') {
             const [lat, lon, pais, anio, tipo] = el.datos;
-            tip.innerHTML = `🌿 Ocurrencia GBIF · ${esc(pais || '¿?')} ${anio || ''}<br><small>${esc(tipo || '')} · ${fmt(lat, 2)}°, ${fmt(lon, 2)}°</small>`;
+            tip.innerHTML = `Ocurrencia GBIF · ${esc(pais || '¿?')} ${anio || ''}<br><small>${esc(tipo || '')} · ${fmt(lat, 2)}°, ${fmt(lon, 2)}°</small>`;
         } else if (el.datos.tipo === 'referencia') {
-            tip.innerHTML = `📍 <b>${esc(el.datos.ubicacion.nombre)}</b> (${esc(el.datos.ubicacion.pais)})<br><small>${esc(el.datos.ubicacion.descripcion || '')}</small>`;
+            tip.innerHTML = `<b>${esc(el.datos.ubicacion.nombre)}</b> (${esc(el.datos.ubicacion.pais)})<br><small>${esc(el.datos.ubicacion.descripcion || '')}</small>`;
         } else if (el.datos.tipo === 'guardado') {
             const a = el.datos.analisis;
-            tip.innerHTML = `💾 <b>${esc(a.nombre)}</b> · ${esc(a.nombre_comun)}<br><small>Idoneidad ${fmt(a.idoneidad)} (${esc(a.clase_idoneidad)})</small>`;
+            tip.innerHTML = `<b>${esc(a.nombre)}</b> · ${esc(a.nombre_comun)}<br><small>Idoneidad ${fmt(a.idoneidad)} (${esc(a.clase_idoneidad)})</small>`;
         } else if (el.datos.tipo === 'ab') {
             tip.innerHTML = `Escenario ${el.datos.slot}`;
         } else {
@@ -139,8 +139,8 @@ export function iniciarObservatorio(hooks) {
             renderPunto();
         } catch (err) {
             $('geo-error').textContent = err.message.startsWith('Modo demo')
-                ? `🗂️ ${err.message}`
-                : `⚠️ No se pudieron obtener datos: ${err.message}`;
+                ? `${err.message}`
+                : `No se pudieron obtener datos: ${err.message}`;
             $('geo-error').classList.remove('hidden');
         } finally {
             $('geo-cargando').classList.add('hidden');
@@ -166,11 +166,11 @@ export function iniciarObservatorio(hooks) {
         const fuentes = d.cache_por_fuente || {};
         const hits = Object.values(fuentes).filter(c => c === 'HIT').length;
         $('geo-cache-info').textContent = d.modo_demo
-            ? '🗂️ Datos reales precargados (modo demo)'
-            : `⏱️ ${d.tiempo_ms} ms · caché del servidor: ${hits}/${Object.keys(fuentes).length} fuentes`;
+            ? 'Datos reales precargados (modo demo)'
+            : `${d.tiempo_ms} ms · caché del servidor: ${hits}/${Object.keys(fuentes).length} fuentes`;
         if (p.extra?.ocurrencia) {
             const o = p.extra.ocurrencia;
-            $('geo-cache-info').textContent += ` · 🌿 ocurrencia GBIF ${o[3] || ''} (${o[4] || ''})`;
+            $('geo-cache-info').textContent += ` · ocurrencia GBIF ${o[3] || ''} (${o[4] || ''})`;
         }
 
         // Idoneidad
@@ -180,21 +180,21 @@ export function iniciarObservatorio(hooks) {
         $('idoneidad-clase').textContent = `${c.etiqueta} para ${esp.nombre_comun}`;
         $('idoneidad-clase').style.color = c.color;
         $('idoneidad-sim').innerHTML = an.sim.muerta
-            ? `💀 Simulación 7 años con clima real: <b>muere</b> en el año ${Math.ceil(an.sim.tickMuerte / AG.TICKS_POR_ANIO)} (${AG.NOMBRES_VARIABLE[an.sim.causaMuerte] || an.sim.causaMuerte})`
-            : `🌱 Simulación 7 años con clima real: <b>${fmt(an.sim.biomasa, 0)} g</b> (${fmt(an.sim.fraccion * 100, 0)}% de K) · ${esc(an.sim.estado.etiqueta)}`;
+            ? `Simulación 7 años con clima real: <b>muere</b> en el año ${Math.ceil(an.sim.tickMuerte / AG.TICKS_POR_ANIO)} (${AG.NOMBRES_VARIABLE[an.sim.causaMuerte] || an.sim.causaMuerte})`
+            : `Simulación 7 años con clima real: <b>${fmt(an.sim.biomasa, 0)} g</b> (${fmt(an.sim.fraccion * 100, 0)}% de K) · ${esc(an.sim.estado.etiqueta)}`;
 
-        const etiquetasFactor = { temperatura: '🌡️ Temp.', agua: '💧 Agua', luz: '☀️ Luz', nutrientes: '🧪 Nutr.', ph: '🪨 pH', gbif: '🌿 GBIF' };
+        const etiquetasFactor = { temperatura: 'Temp.', agua: 'Agua', luz: 'Luz', nutrientes: 'Nutr.', ph: 'pH', gbif: 'GBIF' };
         $('idoneidad-factores').innerHTML = Object.entries(AG.PESOS_IDONEIDAD).map(([k, w]) => {
             const f = an.idon.componentes[k];
             const zona = an.idon.zonas[k];
-            const color = k === 'gbif' ? (f > 0.5 ? '#2ecc71' : f > 0 ? '#f1c40f' : '#e74c3c') : COLOR_ZONA[zona];
+            const color = k === 'gbif' ? (f > 0.5 ? '#3fa66b' : f > 0 ? '#d4a03a' : '#cf5848') : COLOR_ZONA[zona];
             const titulo = k === 'gbif' ? `${an.conteo ?? 0} registros en ${radio()} km` : NOMBRE_ZONA[zona];
             return `<div class="factor-row" title="${esc(titulo)}">
                 <span>${etiquetasFactor[k]} <small>×${w}</small></span>
                 <div class="progress-bar"><div class="progress-fill" style="width:${f * 100}%;background:${color}"></div></div>
                 <b>${fmt(f * 100, 0)}</b>
             </div>`;
-        }).join('') + (an.idon.danioHelada > 0 ? `<p class="nota-roja">❄️ Penalización por helada: −${fmt(an.idon.danioHelada, 0)}%</p>` : '');
+        }).join('') + (an.idon.danioHelada > 0 ? `<p class="nota-roja">Penalización por helada: −${fmt(an.idon.danioHelada, 0)}%</p>` : '');
 
         // Reglas geo-agronómicas
         $('geo-reglas').innerHTML = an.reglas.map(r => `
@@ -254,22 +254,22 @@ export function iniciarObservatorio(hooks) {
         // Parámetros derivados
         const pm = an.params.promedio;
         $('geo-params').innerHTML = `
-            <div class="dato"><span>🌡️ Temp</span><b>${fmt(pm.temp, 1, ' °C')}</b></div>
-            <div class="dato"><span>❄️ Tmin</span><b>${fmt(pm.tmin, 1, ' °C')}</b></div>
-            <div class="dato"><span>💧 Agua</span><b>${fmt(pm.agua, 0, '%')}</b></div>
-            <div class="dato"><span>☀️ Luz</span><b>${fmt(pm.luz, 0, '%')}</b></div>
-            <div class="dato"><span>🧪 Nutr.</span><b>${fmt(pm.nut, 0, '%')}</b></div>
-            <div class="dato"><span>🪨 pH</span><b>${fmt(pm.ph, 1)}</b></div>
+            <div class="dato"><span>Temp</span><b>${fmt(pm.temp, 1, ' °C')}</b></div>
+            <div class="dato"><span>Tmin</span><b>${fmt(pm.tmin, 1, ' °C')}</b></div>
+            <div class="dato"><span>Agua</span><b>${fmt(pm.agua, 0, '%')}</b></div>
+            <div class="dato"><span>Luz</span><b>${fmt(pm.luz, 0, '%')}</b></div>
+            <div class="dato"><span>Nutr.</span><b>${fmt(pm.nut, 0, '%')}</b></div>
+            <div class="dato"><span>pH</span><b>${fmt(pm.ph, 1)}</b></div>
             ${an.params.sueloEstimado ? '<p class="nota">pH y nutrientes estimados (sin dato de SoilGrids).</p>' : ''}`;
 
         // Ranking de especies en el punto
         const ranking = especies().map(e => analizar(d, e)).sort((x, y) => y.idon.indice - x.idon.indice);
         $('geo-ranking-especies').innerHTML = ranking.map((r, i) => `
             <tr${r.especie.id === esp.id ? ' class="fila-sel"' : ''}>
-                <td>${i === 0 ? '🏆' : i + 1}</td>
+                <td>${i + 1}</td>
                 <td>${esc(r.especie.nombre_comun)}</td>
                 <td style="color:${r.idon.clase.color}"><b>${fmt(r.idon.indice, 0)}</b></td>
-                <td>${r.sim.muerta ? '💀' : fmt(r.sim.biomasa, 0) + ' g'}</td>
+                <td>${r.sim.muerta ? '<span class="nota-roja">Muere</span>' : fmt(r.sim.biomasa, 0) + ' g'}</td>
             </tr>`).join('');
     }
 
@@ -279,8 +279,8 @@ export function iniciarObservatorio(hooks) {
         const datos = {
             labels: etiquetas,
             datasets: [
-                { type: 'bar', label: 'Lluvia (mm)', data: meses.map(m => m.precip_mm), backgroundColor: 'rgba(56,189,248,0.6)', yAxisID: 'y' },
-                { type: 'line', label: 'Temp (°C)', data: meses.map(m => m.temp), borderColor: '#f39c12', tension: 0.3, yAxisID: 'y1', pointRadius: 2 }
+                { type: 'bar', label: 'Lluvia (mm)', data: meses.map(m => m.precip_mm), backgroundColor: 'rgba(90,169,214,0.55)', yAxisID: 'y' },
+                { type: 'line', label: 'Temp (°C)', data: meses.map(m => m.temp), borderColor: '#d4a03a', tension: 0.3, yAxisID: 'y1', pointRadius: 2 }
             ]
         };
         if (estado.graficaClima) {
@@ -292,11 +292,11 @@ export function iniciarObservatorio(hooks) {
             data: datos,
             options: {
                 responsive: true, maintainAspectRatio: false, animation: false,
-                plugins: { legend: { labels: { color: '#e2e8f0', boxWidth: 10, font: { size: 9 } } } },
+                plugins: { legend: { labels: { color: '#c9d1db', boxWidth: 10, font: { size: 9 } } } },
                 scales: {
-                    x: { ticks: { color: '#94a3b8', font: { size: 9 } } },
-                    y: { position: 'left', ticks: { color: '#38bdf8', font: { size: 9 } } },
-                    y1: { position: 'right', ticks: { color: '#f39c12', font: { size: 9 } }, grid: { drawOnChartArea: false } }
+                    x: { ticks: { color: '#8a95a5', font: { size: 9 } } },
+                    y: { position: 'left', ticks: { color: '#5aa9d6', font: { size: 9 } } },
+                    y1: { position: 'right', ticks: { color: '#d4a03a', font: { size: 9 } }, grid: { drawOnChartArea: false } }
                 }
             }
         });
@@ -340,7 +340,7 @@ export function iniciarObservatorio(hooks) {
         const refs = estado.ubicaciones.filter(u => u.tipo === 'referencia');
         globo.setReferencias(refs);
         $('lista-referencias').innerHTML = refs.map(u => `
-            <button class="chip" data-lat="${u.latitud}" data-lon="${u.longitud}" title="${esc(u.descripcion || '')}">📍 ${esc(u.nombre)} <small>${esc(u.codigo_pais || u.pais || '')}</small></button>`).join('');
+            <button class="chip" data-lat="${u.latitud}" data-lon="${u.longitud}" title="${esc(u.descripcion || '')}">${esc(u.nombre)} <small>${esc(u.codigo_pais || u.pais || '')}</small></button>`).join('');
         $('lista-referencias').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
             globo.volarA(+b.dataset.lat, +b.dataset.lon);
             consultarPunto(+b.dataset.lat, +b.dataset.lon);
@@ -415,7 +415,7 @@ export function iniciarObservatorio(hooks) {
         const ganador = pA === pB ? null : (pA > pB ? 'A' : 'B');
         const nombreG = ganador === 'A' ? estado.a.nombre : estado.b.nombre;
 
-        $('ab-titulo').textContent = `⚖️ ¿Dónde crece mejor ${esp.nombre_comun}?`;
+        $('ab-titulo').textContent = `¿Dónde crece mejor ${esp.nombre_comun}?`;
         $('ab-contenido').innerHTML = `
             <table class="data-table ab-tabla">
                 <thead><tr><th>Métrica</th><th class="col-a">A · ${esc(estado.a.nombre)}</th><th class="col-b">B · ${esc(estado.b.nombre)}</th></tr></thead>
@@ -423,7 +423,7 @@ export function iniciarObservatorio(hooks) {
             </table>
             <div class="ab-veredicto ${ganador ? 'gana-' + ganador.toLowerCase() : ''}">
                 ${ganador
-                    ? `🏆 Gana <b>${ganador} · ${esc(nombreG)}</b> con puntaje compuesto ${fmt(Math.max(pA, pB), 1)} vs ${Math.min(pA, pB) < 0 ? '💀 (la planta muere en la otra ubicación)' : fmt(Math.min(pA, pB), 1)}`
+                    ? `Gana <b>${ganador} · ${esc(nombreG)}</b> con puntaje compuesto ${fmt(Math.max(pA, pB), 1)} vs ${Math.min(pA, pB) < 0 ? '— (la planta muere en la otra ubicación)' : fmt(Math.min(pA, pB), 1)}`
                     : 'Empate técnico'}
                 <br><small>Puntaje = 50% idoneidad + 50% biomasa simulada (% de K); una ubicación donde la planta muere pierde automáticamente. Métricas ganadas: A ${puntosA} · B ${puntosB}.</small>
             </div>
@@ -478,13 +478,13 @@ export function iniciarObservatorio(hooks) {
         filas.sort((x, y) => y.an.idon.indice - x.an.idon.indice || y.an.sim.biomasa - x.an.sim.biomasa);
         $('ranking-tabla').querySelector('tbody').innerHTML = filas.map((f, i) => `
             <tr data-lat="${f.l.lat}" data-lon="${f.l.lon}" class="fila-click">
-                <td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td>
+                <td>${i + 1}</td>
                 <td>${esc(f.l.nombre)} <small class="tag">${esc(f.l.tipo)}</small></td>
                 <td>${esc(f.e.nombre_comun)}</td>
                 <td style="color:${f.an.idon.clase.color}"><b>${fmt(f.an.idon.indice, 1)}</b> ${f.an.idon.clase.etiqueta}</td>
-                <td>${f.an.sim.muerta ? '💀 muere' : fmt(f.an.sim.biomasa, 0) + ' g'}</td>
+                <td>${f.an.sim.muerta ? '<span class="nota-roja">Muere</span>' : fmt(f.an.sim.biomasa, 0) + ' g'}</td>
                 <td>${f.an.conteo ?? '—'}</td>
-                <td>${f.an.idon.limitante ? esc(AG.NOMBRES_VARIABLE[f.an.idon.limitante]) : '✅ Ninguno'}</td>
+                <td>${f.an.idon.limitante ? esc(AG.NOMBRES_VARIABLE[f.an.idon.limitante]) : 'Ninguno'}</td>
             </tr>`).join('');
         $('ranking-tabla').querySelectorAll('.fila-click').forEach(tr => tr.addEventListener('click', () => {
             $('ranking-modal').classList.add('hidden');
@@ -528,13 +528,13 @@ export function iniciarObservatorio(hooks) {
         btn.disabled = true;
         try {
             const r = await apiPost('/geo/analisis', payloadAnalisis(p, p.analisis));
-            btn.textContent = r.modo_demo ? '✅ Guardado en este navegador' : `✅ Guardado #${r.id}`;
+            btn.textContent = r.modo_demo ? 'Guardado en este navegador' : `Guardado #${r.id}`;
             await cargarGuardados();
             await cargarUbicaciones();
         } catch (err) {
-            alert(`⚠️ No se pudo guardar el análisis: ${err.message}`);
+            alert(`No se pudo guardar el análisis: ${err.message}`);
         } finally {
-            setTimeout(() => { btn.disabled = false; btn.textContent = '💾 Guardar análisis'; }, 1800);
+            setTimeout(() => { btn.disabled = false; btn.textContent = 'Guardar análisis'; }, 1800);
         }
     }
 
@@ -573,7 +573,7 @@ export function iniciarObservatorio(hooks) {
         try {
             const r = await apiGet('/geo/buscar', { q });
             $('geo-resultados').innerHTML = r.resultados.length
-                ? r.resultados.map(x => `<li data-lat="${x.lat}" data-lon="${x.lon}">📍 ${esc(x.nombre)} <small>${esc([x.region, x.pais].filter(Boolean).join(', '))}</small></li>`).join('')
+                ? r.resultados.map(x => `<li data-lat="${x.lat}" data-lon="${x.lon}">${esc(x.nombre)} <small>${esc([x.region, x.pais].filter(Boolean).join(', '))}</small></li>`).join('')
                 : '<li>Sin resultados</li>';
             $('geo-resultados').querySelectorAll('li[data-lat]').forEach(li => li.addEventListener('click', () => {
                 $('geo-resultados').innerHTML = '';
@@ -619,7 +619,7 @@ export function iniciarObservatorio(hooks) {
             globo.volarA(28, -48, 420);
             compararAB();
         } catch (err) {
-            alert(`⚠️ ${err.message}`);
+            alert(`${err.message}`);
         } finally {
             $('btn-ejemplo-ab').disabled = false;
         }

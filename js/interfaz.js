@@ -21,21 +21,21 @@ export function iniciarInterfaz() {
     $('btn-reintentar-backend').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         btn.disabled = true;
-        btn.textContent = '⏳ Probando…';
+        btn.textContent = 'Probando…';
         if (await reintentarConexion()) {
             const url = new URL(location.href);
             url.searchParams.delete('demo');
             location.replace(url);
             return;
         }
-        btn.textContent = '❌ Sin respuesta';
-        setTimeout(() => { btn.disabled = false; btn.textContent = '🔄 Reintentar conexión'; }, 2000);
+        btn.textContent = 'Sin respuesta';
+        setTimeout(() => { btn.disabled = false; btn.textContent = 'Reintentar conexión'; }, 2000);
     });
 
     // Metodología: el Markdown va dentro del bundle (no hay que pedir otro archivo)
     $('qa-contenido').innerHTML = marked.parse(metodologiaMd);
 
-    // Créditos: se muestran al entrar (una vez por sesión) y desde el botón ℹ️
+    // Créditos: se muestran al entrar (una vez por sesión) y desde el botón "Créditos"
     const abrir = () => $('creditos-modal').classList.remove('hidden');
     const cerrar = () => {
         $('creditos-modal').classList.add('hidden');
@@ -69,7 +69,7 @@ export function iniciarInterfaz() {
         }
     });
     document.addEventListener('fullscreenchange', () => {
-        btnFs.textContent = document.fullscreenElement ? '🗗' : '⛶';
+        btnFs.classList.toggle('activo', !!document.fullscreenElement);
         window.dispatchEvent(new Event('resize'));
     });
 

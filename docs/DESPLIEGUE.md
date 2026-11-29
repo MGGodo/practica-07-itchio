@@ -51,7 +51,7 @@ Con **TiDB Cloud Serverless** el proceso es igual, pero en lugar del certificado
 8. Pulsa **Deploy**. La URL queda como `https://NOMBRE-ORG.koyeb.app`.
 9. Comprueba en el navegador `https://NOMBRE-ORG.koyeb.app/health`. Debe responder con `"ok": true` y `"mysql": true`.
 
-> Render funciona con el mismo Dockerfile (*New → Web Service → Docker*), pero el plan gratuito se duerme y tarda 30–60 s en despertar. En ese caso, la primera visita entra en modo demo y el botón "🔄 Reintentar conexión" vuelve al modo en vivo.
+> Render funciona con el mismo Dockerfile (*New → Web Service → Docker*), pero el plan gratuito se duerme y tarda 30–60 s en despertar. En ese caso, la primera visita entra en modo demo y el botón "Reintentar conexión" vuelve al modo en vivo.
 
 ## Alternativa: InfinityFree (hosting compartido)
 
