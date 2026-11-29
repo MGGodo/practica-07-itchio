@@ -4,7 +4,15 @@ itch.io solo hospeda archivos estáticos, así que la carpeta `api/` se publica 
 
 Requisitos del servidor: HTTPS, PHP 8.x, MySQL/MariaDB (opcional: sin BD el proxy usa caché en archivos), cURL saliente y encabezados CORS.
 
-## Opción recomendada: Koyeb (Docker desde GitHub) + MySQL en la nube
+## Despliegue usado: Render (Docker) + TiDB Cloud
+
+Backend en producción: **https://practica-07-itchio.onrender.com** (`/health`).
+
+- **Render** (*New → Web Service → Docker*, conectado al repo y a la rama `main`) construye el `Dockerfile` de la raíz, da HTTPS y redespliega en cada push. El plan gratuito se duerme tras ~15 min sin visitas y tarda 30–60 s en despertar: la primera visita entra en modo demo y la app ofrece volver a modo en vivo en cuanto el servidor responde. El disco es efímero, así que la caché en archivos se pierde al dormir; con MySQL conectado la caché persiste.
+- Render no ofrece MySQL gratuito (su base gratuita es PostgreSQL), por eso la base va en **TiDB Cloud** (sección 1-bis).
+- Variables de entorno en Render (*Environment → Add Environment Variable*, luego *Save, rebuild, and deploy*): `DB_HOST`, `DB_PORT=4000`, `DB_NAME=observatorio`, `DB_USER`, `DB_PASS`, `DB_SSL_CA=sistema`.
+
+## Otras opciones: Koyeb (Docker desde GitHub) + MySQL en la nube
 
 Se eligió así por tres razones:
 

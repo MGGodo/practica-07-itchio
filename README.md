@@ -7,8 +7,8 @@ Publicación del Observatorio Global de Cultivos de la [Práctica 06](https://gi
 
 | | |
 |---|---|
-| Proyecto en itch.io | `https://TU-USUARIO.itch.io/observatorio-global-cultivos` *(pendiente)* |
-| Backend (hosting) | `https://TU-BACKEND/health` *(pendiente)* |
+| Proyecto en itch.io | https://chavarin69.itch.io/observatorio-global-de-cultivos |
+| Backend (Render + TiDB Cloud) | https://practica-07-itchio.onrender.com/health |
 | Build descargable | [Releases](../../releases) → `observatorio-cultivos-v1.0.0.zip` |
 
 ## Arquitectura de tres capas
@@ -86,7 +86,7 @@ Optimizaciones del build: `base: './'` (rutas relativas), minificación, Three.j
 
 ## Despliegue
 
-- **Backend:** [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) (Koyeb + MySQL en la nube, o InfinityFree), variables de entorno y la prueba de `/health`.
+- **Backend:** [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) (Render + TiDB Cloud; alternativas Koyeb, Aiven e InfinityFree), variables de entorno y la prueba de `/health`.
 - **itch.io:** [docs/ITCHIO.md](docs/ITCHIO.md) (configuración de la página, textos, etiquetas, capturas y devlog).
 - **Automatizado:** al crear un tag `v*`, [publicar-itchio.yml](.github/workflows/publicar-itchio.yml) compila, sube a itch.io con butler y adjunta el zip al Release.
 

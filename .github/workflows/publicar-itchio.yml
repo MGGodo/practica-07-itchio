@@ -2,7 +2,7 @@
 #
 # Configuración (Settings → Secrets and variables → Actions):
 #   Secret    BUTLER_API_KEY  → clave de https://itch.io/user/settings/api-keys
-#   Variable  ITCH_PROYECTO   → usuario/proyecto en itch.io, p. ej. mggodo/observatorio-global-cultivos
+#   Variable  ITCH_PROYECTO   → usuario/proyecto en itch.io, p. ej. chavarin69/observatorio-global-de-cultivos
 #   Variable  VITE_API_URL    → URL HTTPS del backend (vacía = build en modo demo)
 name: Publicar en itch.io
 
