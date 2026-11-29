@@ -5,6 +5,7 @@ import * as AG from './js/agronomia.js';
 import { apiGet, apiPost, conexion } from './js/api.js';
 import { iniciarObservatorio } from './js/observatorio.js';
 import { iniciarInterfaz } from './js/interfaz.js';
+import { crearEscenarioCampo } from './js/escenario.js';
 
 // Catálogo de respaldo (si MySQL no responde). Los óptimos son el centro de la zona óptima de js/agronomia.js
 let catalogoEspecies = [
@@ -25,19 +26,19 @@ const MORFOLOGIA_ESPECIES = {
 
 const EXPLICACIONES_MODELOS = {
     logistico: {
-        titulo: '📐 Modelo Logístico de Verhulst: dN/dt = r·N(1 − N/K)',
+        titulo: 'Modelo Logístico de Verhulst: dN/dt = r·N(1 − N/K)',
         texto: 'Crecimiento sigmoidal autorregulado. La tasa efectiva es r·f(Liebig)·f(CO₂)·(1 − daño), y la K efectiva se reduce con el daño permanente.'
     },
     gompertz: {
-        titulo: '📐 Modelo de Gompertz: N(t) = K·exp(−exp(−r(t − t₀)))',
+        titulo: 'Modelo de Gompertz: N(t) = K·exp(−exp(−r(t − t₀)))',
         texto: 'Sigmoide asimétrica ideal para órganos de reserva (piña). Su inflexión ocurre antes del 50% de K: acumulación inicial rápida y maduración prolongada.'
     },
     exponencial: {
-        titulo: '📐 Modelo Exponencial: N(t) = N₀·e^(r·t)',
+        titulo: 'Modelo Exponencial: N(t) = N₀·e^(r·t)',
         texto: 'Multiplicación sin autorregulación: la biomasa se acelera a tasa r efectiva constante hasta topar con la K efectiva.'
     },
     lineal: {
-        titulo: '📐 Modelo Lineal: N(t) = a·t + b',
+        titulo: 'Modelo Lineal: N(t) = a·t + b',
         texto: 'Ganancia constante de biomasa por unidad de tiempo. Línea base de control para comparar contra los modelos sigmoidales.'
     }
 };
@@ -94,8 +95,8 @@ function renderizarNodosTimeline() {
         const alcanzado = currentDay >= (item.anio - 1) * AG.TICKS_POR_ANIO;
         const clases = ['tl-node', alcanzado ? 'reached' : '', item.anio === anioCurso ? 'active-year' : '',
             item.anio === anioSeleccionadoParaEdicion ? 'selected' : '', item.estadoAnio ? `estado-${item.estadoAnio}` : ''].join(' ');
-        let resumen = `💧${Math.round(item.agua)}% 🌡️${item.temp}°`;
-        if (item.plantaMuertaEnAnio) resumen = '💀 Muerta';
+        let resumen = `Agua ${Math.round(item.agua)}% · ${item.temp} °C`;
+        if (item.plantaMuertaEnAnio) resumen = 'Muerta';
         else if (item.biomasaGuardada !== null) resumen = `${Math.round(item.biomasaGuardada)}g${item.danioGuardado > 0 ? ` · D${Math.round(item.danioGuardado)}%` : ''}`;
 
         return `
@@ -122,7 +123,7 @@ function cargarSlidersDesdeAnio(anioNum) {
 }
 
 function textoClimaAnio(d) {
-    return `☀️ ${d.luz}% | 💧 ${d.agua}% | 🌡️ ${d.temp}°C | ❄️ ${d.tmin}°C | 🧪 ${d.nut}% | 🪨 pH ${d.ph} | 🫧 ${d.co2} ppm`;
+    return `Luz ${d.luz}% · Agua ${d.agua}% · T ${d.temp} °C · Tmín ${d.tmin} °C · Nutrientes ${d.nut}% · pH ${d.ph} · CO₂ ${d.co2} ppm`;
 }
 
 function seleccionarAnioTimeline(anioNum) {
@@ -130,7 +131,7 @@ function seleccionarAnioTimeline(anioNum) {
     cargarSlidersDesdeAnio(anioNum);
     const d = timelineAnios[anioNum - 1];
     const rangoDias = `Día ${(anioNum - 1) * 365} al ${anioNum * 365}`;
-    $('timeline-edit-status').innerText = `✏️ Editando Año ${anioNum} (${rangoDias})`;
+    $('timeline-edit-status').innerText = `Editando Año ${anioNum} (${rangoDias})`;
     $('tl-detail-text').innerHTML = `<b>Año ${anioNum}${d.anioReal ? ` (${d.anioReal})` : ''}:</b> ${textoClimaAnio(d)}`;
     $('btn-tl-live').classList.remove('hidden');
     renderizarNodosTimeline();
@@ -170,10 +171,6 @@ let estadoB = estadoA;
 
 const contenedorParcela = $('parcela-container');
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x87CEEB, 0.008);
-const colorDia = new THREE.Color(0x87CEEB);
-const colorNoche = new THREE.Color(0x0a1931);
-scene.background = colorDia.clone();
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
 const initialCameraPos = new THREE.Vector3(0, 12, 28);
@@ -190,9 +187,13 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.target.set(0, 3, 0);
 controls.maxPolarAngle = Math.PI / 2 - 0.03;
+controls.minDistance = 6;
+controls.maxDistance = 140;
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+// Luz de cielo (azul pálido) y rebote del suelo seco, más un sol cálido
+const luzCielo = new THREE.HemisphereLight(0xdfe7ee, 0x7d6b4b, 0.95);
+scene.add(luzCielo);
+const dirLight = new THREE.DirectionalLight(0xfff1dc, 1.5);
 dirLight.position.set(20, 35, 20);
 dirLight.castShadow = true;
 Object.assign(dirLight.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40 });
@@ -200,50 +201,11 @@ dirLight.shadow.mapSize.width = 2048;
 dirLight.shadow.mapSize.height = 2048;
 scene.add(dirLight);
 
-const planoGeo = new THREE.PlaneGeometry(150, 150, 60, 60);
-const pos = planoGeo.attributes.position.array;
-for (let i = 0; i < pos.length; i += 3) {
-    const x = pos[i], y = pos[i + 1];
-    if (Math.sqrt(x * x + y * y) > 15) pos[i + 2] = Math.sin(x / 12) * Math.cos(y / 12) * 0.8;
-}
-planoGeo.computeVertexNormals();
-const materialTerreno = new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.95 });
-const terreno = new THREE.Mesh(planoGeo, materialTerreno);
-terreno.rotation.x = -Math.PI / 2;
-terreno.receiveShadow = true;
-scene.add(terreno);
+// Campo agavero: terreno, sierra, hileras de agave, árboles, cerca y fábrica (js/escenario.js)
+const escenario = crearEscenarioCampo(scene);
+const materialTerreno = escenario.materialParcela;
 const colorSueloSeco = new THREE.Color(0x8a6f4d);
 const colorSueloHumedo = new THREE.Color(0x3a2a1c);
-
-(function generarEscenario() {
-    const rocaMat = new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 0.8 });
-    const troncoMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 1 });
-    const hojasMat = new THREE.MeshStandardMaterial({ color: 0x2d4c1e, roughness: 0.9 });
-    for (let i = 0; i < 95; i++) {
-        const x = (Math.random() - 0.5) * 130;
-        const z = (Math.random() - 0.5) * 130;
-        if (x > -16 && x < 16 && z > -16 && z < 16) continue;
-        if (Math.random() < 0.35) {
-            const r = Math.random() * 1.4 + 0.5;
-            const roca = new THREE.Mesh(new THREE.SphereGeometry(r, 5, 4), rocaMat);
-            roca.position.set(x, r * 0.5, z);
-            roca.castShadow = true;
-            scene.add(roca);
-        } else {
-            const arbol = new THREE.Group();
-            arbol.position.set(x, 0, z);
-            const hT = Math.random() * 3.5 + 3;
-            const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, hT), troncoMat);
-            tronco.position.y = hT / 2;
-            const hC = Math.random() * 5 + 4;
-            const copa = new THREE.Mesh(new THREE.ConeGeometry(3.2, hC, 8), hojasMat);
-            copa.position.y = hT + hC / 2 - 1;
-            copa.castShadow = true;
-            arbol.add(tronco, copa);
-            scene.add(arbol);
-        }
-    }
-})();
 
 const interactableObjects = [];
 const todosLosAgaves = [];
@@ -404,10 +366,10 @@ const growthChart = new Chart(ctxChart, {
     data: {
         labels: [],
         datasets: [
-            { label: 'Biomasa A (g)', data: [], borderColor: '#2ecc71', backgroundColor: 'rgba(46,204,113,0.15)', tension: 0.3, fill: true },
-            { label: 'Biomasa B (g)', data: [], borderColor: '#f39c12', borderDash: [5, 5], tension: 0.3, hidden: true },
-            { label: 'Estrés Global (%)', data: [], borderColor: '#e74c3c', tension: 0.2, yAxisID: 'y1' },
-            { label: 'Daño acumulado (%)', data: [], borderColor: '#a855f7', borderDash: [3, 3], tension: 0.2, yAxisID: 'y1' }
+            { label: 'Biomasa A (g)', data: [], borderColor: '#3fa66b', backgroundColor: 'rgba(63,166,107,0.12)', tension: 0.3, fill: true },
+            { label: 'Biomasa B (g)', data: [], borderColor: '#d4a03a', borderDash: [5, 5], tension: 0.3, hidden: true },
+            { label: 'Estrés Global (%)', data: [], borderColor: '#cf5848', tension: 0.2, yAxisID: 'y1' },
+            { label: 'Daño acumulado (%)', data: [], borderColor: '#9b87c9', borderDash: [3, 3], tension: 0.2, yAxisID: 'y1' }
         ]
     },
     options: {
@@ -415,11 +377,11 @@ const growthChart = new Chart(ctxChart, {
         maintainAspectRatio: false,
         animation: false,
         scales: {
-            x: { ticks: { color: '#94a3b8', maxTicksLimit: 7 } },
-            y: { position: 'left', ticks: { color: '#2ecc71' }, title: { display: true, text: 'Biomasa (g)', color: '#94a3b8' } },
-            y1: { position: 'right', min: 0, max: 100, ticks: { color: '#e74c3c' }, grid: { drawOnChartArea: false } }
+            x: { ticks: { color: '#8a95a5', maxTicksLimit: 7 } },
+            y: { position: 'left', ticks: { color: '#3fa66b' }, title: { display: true, text: 'Biomasa (g)', color: '#8a95a5' } },
+            y1: { position: 'right', min: 0, max: 100, ticks: { color: '#cf5848' }, grid: { drawOnChartArea: false } }
         },
-        plugins: { legend: { labels: { color: '#e2e8f0', boxWidth: 12, font: { size: 10 } } } }
+        plugins: { legend: { labels: { color: '#c9d1db', boxWidth: 12, font: { size: 10 } } } }
     }
 });
 
@@ -522,42 +484,42 @@ function evaluarMotorDecisiones(tickDia) {
     if (estadoA.muerta) {
         box.className = 'decision-danger';
         tipo = 'Muerte Fisiológica'; severidad = 'critica'; valor = 100; umbral = 100;
-        recomendacion = `💀 PLANTA MUERTA en el año ${Math.ceil(estadoA.tickMuerte / AG.TICKS_POR_ANIO)} por ${AG.NOMBRES_VARIABLE[estadoA.causaMuerte] || 'estrés combinado'}. Daño ≥ 100%: no hay recuperación total ni parcial. Corrige ese año o elige otra especie/ubicación.`;
+        recomendacion = `PLANTA MUERTA en el año ${Math.ceil(estadoA.tickMuerte / AG.TICKS_POR_ANIO)} por ${AG.NOMBRES_VARIABLE[estadoA.causaMuerte] || 'estrés combinado'}. Daño ≥ 100%: no hay recuperación total ni parcial. Corrige ese año o elige otra especie/ubicación.`;
     } else if (diag.letal.length) {
         const [v, e] = diag.letal[0];
         const diasRestantes = Math.max(1, Math.round((100 - estadoA.danio) / Math.max(0.01, estadoA.evaluacion.danioDiario)));
         box.className = 'decision-danger';
         tipo = `Condición letal: ${v}`; severidad = 'critica'; valor = e.valor; umbral = zonaLado(e) === 'bajo' ? u[v].letal_min : u[v].letal_max;
-        recomendacion = `☠️ ${AG.NOMBRES_VARIABLE[v]} en zona LETAL (${e.valor}). Muerte en ~${diasRestantes} días si no se corrige. ${RECOMENDACIONES_ZONA[v][zonaLado(e)](e.valor, u[v])}`;
+        recomendacion = `${AG.NOMBRES_VARIABLE[v]} en zona LETAL (${e.valor}). Muerte en ~${diasRestantes} días si no se corrige. ${RECOMENDACIONES_ZONA[v][zonaLado(e)](e.valor, u[v])}`;
     } else if (estadoA.danio >= 70) {
         box.className = 'decision-danger';
         tipo = 'Daño Severo'; severidad = 'critica'; valor = estadoA.danio; umbral = 70;
-        recomendacion = `🩸 Daño ${estadoA.danio}% (≥ 70%): crecimiento detenido. Solo una corrección inmediata permite recuperación parcial.`;
+        recomendacion = `Daño ${estadoA.danio}% (≥ 70%): crecimiento detenido. Solo una corrección inmediata permite recuperación parcial.`;
     } else if (diag.critico.length) {
         const [v, e] = diag.critico[0];
         box.className = 'decision-danger';
         tipo = `Zona crítica: ${v}`; severidad = 'critica'; valor = e.valor; umbral = zonaLado(e) === 'bajo' ? u[v].critico_min : u[v].critico_max;
-        recomendacion = `⚠️ Año ${anioCurso}: ${RECOMENDACIONES_ZONA[v][zonaLado(e)](e.valor, u[v])}`;
+        recomendacion = `Año ${anioCurso}: ${RECOMENDACIONES_ZONA[v][zonaLado(e)](e.valor, u[v])}`;
     } else if (estadoA.danio >= 30) {
         box.className = 'decision-warn';
         tipo = 'Daño Parcial'; severidad = 'advertencia'; valor = estadoA.danio; umbral = 30;
-        recomendacion = `🩹 Daño ${estadoA.danio}% con ${estadoA.danioPermanente}% permanente: la planta se recupera solo parcialmente (K efectiva reducida).`;
+        recomendacion = `Daño ${estadoA.danio}% con ${estadoA.danioPermanente}% permanente: la planta se recupera solo parcialmente (K efectiva reducida).`;
     } else if (clima && AG.danioHelada(clima.tmin, u.tmin) > 0) {
         box.className = 'decision-warn';
         tipo = 'Riesgo de Helada'; severidad = 'advertencia'; valor = clima.tmin; umbral = u.tmin.critico_min;
-        recomendacion = `❄️ Año ${anioCurso}: mínima extrema de ${clima.tmin} °C (daño desde ${u.tmin.critico_min} °C, letal ${u.tmin.letal_min} °C). Plantar en laderas, evitar hondonadas.`;
+        recomendacion = `Año ${anioCurso}: mínima extrema de ${clima.tmin} °C (daño desde ${u.tmin.critico_min} °C, letal ${u.tmin.letal_min} °C). Plantar en laderas, evitar hondonadas.`;
     } else if (diag.sub.length) {
         const [v, e] = diag.sub.sort((a, b) => a[1].f - b[1].f)[0];
         box.className = 'decision-warn';
         tipo = `Limitante: ${v}`; severidad = 'advertencia'; valor = e.valor; umbral = zonaLado(e) === 'bajo' ? u[v].optimo_min : u[v].optimo_max;
-        recomendacion = `📉 Año ${anioCurso}: ${AG.NOMBRES_VARIABLE[v]} (${e.valor}) fuera del óptimo [${u[v].optimo_min}-${u[v].optimo_max}]: crecimiento al ${Math.round(e.f * 100)}% (ley del mínimo).`;
+        recomendacion = `Año ${anioCurso}: ${AG.NOMBRES_VARIABLE[v]} (${e.valor}) fuera del óptimo [${u[v].optimo_min}-${u[v].optimo_max}]: crecimiento al ${Math.round(e.f * 100)}% (ley del mínimo).`;
     } else if (estadoA.fraccion >= 0.65 && estadoA.fraccion < 0.92) {
         box.className = 'decision-warn';
         tipo = 'Emergencia de Quiote'; valor = +(estadoA.fraccion * 100).toFixed(1); umbral = 65;
-        recomendacion = `✂️ Quiote floral emergiendo: selecciona cada planta en 3D y presiona "Cortar Quiote" para concentrar inulina en la piña.`;
+        recomendacion = `Quiote floral emergiendo: selecciona cada planta en 3D y presiona "Cortar Quiote" para concentrar inulina en la piña.`;
     } else if (estadoA.fraccion >= 0.92) {
         tipo = 'Madurez de Cosecha'; valor = +(estadoA.fraccion * 100).toFixed(1); umbral = 92;
-        recomendacion = `✅ Biomasa > 92% de K. Programar jima de la piña.`;
+        recomendacion = `Biomasa > 92% de K. Programar jima de la piña.`;
     }
 
     txt.innerText = recomendacion;
@@ -567,12 +529,12 @@ function evaluarMotorDecisiones(tickDia) {
         const etiquetaA = contextoGeo?.ubicacion ? contextoGeo.ubicacion.nombre : especieActual.nombre_comun;
         const etiquetaB = contextoGeo?.ubicacionB ? contextoGeo.ubicacionB.nombre : especieB.nombre_comun;
         if (estadoA.muerta !== estadoB.muerta) {
-            winnerTxt.innerText = `🏆 Ganador A/B: ${estadoA.muerta ? `B (${etiquetaB})` : `A (${etiquetaA})`} — en la otra parcela la planta murió.`;
+            winnerTxt.innerText = `Ganador A/B: ${estadoA.muerta ? `B (${etiquetaB})` : `A (${etiquetaA})`} — en la otra parcela la planta murió.`;
         } else {
             const diff = (estadoA.biomasa - estadoB.biomasa).toFixed(1);
             winnerTxt.innerText = estadoA.biomasa >= estadoB.biomasa
-                ? `🏆 Ganador A/B: A (${etiquetaA}) con +${diff} g | Daño ${estadoA.danio}% vs ${estadoB.danio}%`
-                : `🏆 Ganador A/B: B (${etiquetaB}) con +${Math.abs(diff)} g | Daño ${estadoB.danio}% vs ${estadoA.danio}%`;
+                ? `Ganador A/B: A (${etiquetaA}) con +${diff} g | Daño ${estadoA.danio}% vs ${estadoB.danio}%`
+                : `Ganador A/B: B (${etiquetaB}) con +${Math.abs(diff)} g | Daño ${estadoB.danio}% vs ${estadoA.danio}%`;
         }
     } else {
         winnerTxt.classList.add('hidden');
@@ -650,7 +612,7 @@ function renderizarRangosEspecie() {
 
 async function guardarSimulacionEnMySQL() {
     const nombre = $('sim-name').value.trim() || `Simulación 7 Años ${especieActual.nombre_comun}${contextoGeo ? ' en ' + contextoGeo.ubicacion.nombre : ''}`;
-    const resumenClima = timelineAnios.map(a => `A${a.anio}${a.anioReal ? '/' + a.anioReal : ''}(💧${a.agua}%,🌡️${a.temp}°,❄️${a.tmin}°)`).join(' ');
+    const resumenClima = timelineAnios.map(a => `A${a.anio}${a.anioReal ? '/' + a.anioReal : ''}(agua ${a.agua}%, T ${a.temp}°, Tmín ${a.tmin}°)`).join(' ');
     const notasUsuario = $('sim-notes').value.trim();
     const anioCurso = timelineAnios[obtenerAnioDesdeTick(currentDay) - 1];
 
@@ -686,12 +648,12 @@ async function guardarSimulacionEnMySQL() {
     try {
         const data = await apiPost('/simulaciones', payload);
         alert(data.modo_demo
-            ? '✅ Simulación guardada en este navegador (modo demo: el backend no está disponible).'
-            : `✅ Simulación guardada en MySQL con ID #${data.id}${data.analisis_id ? ` (análisis geoespacial #${data.analisis_id})` : ''}`);
+            ? 'Simulación guardada en este navegador (modo demo: el backend no está disponible).'
+            : `Simulación guardada en MySQL con ID #${data.id}${data.analisis_id ? ` (análisis geoespacial #${data.analisis_id})` : ''}`);
         $('save-modal').classList.add('hidden');
         observatorio.refrescarGuardados();
     } catch (err) {
-        alert(`⚠️ Error al guardar: ${err.message}`);
+        alert(`Error al guardar: ${err.message}`);
     }
 }
 
@@ -710,7 +672,7 @@ async function abrirModalReportes() {
             <tr><td>#${r.id}</td><td>${r.nombre}</td><td>${r.nombre_comun}</td><td>${r.ubicacion_nombre || '—'}</td><td>${r.modelo_matematico}</td>
             <td><b>${r.biomasa_final} g</b></td><td>${r.estado_final}</td><td>${r.estres_promedio}%</td></tr>`).join('');
         $('table-efficiency').querySelector('tbody').innerHTML = (rep.eficiencia_especies || []).map((e, idx) => `
-            <tr><td>${idx === 0 ? '🏆 ' : ''}${e.nombre_comun}</td><td>${e.total_corridas}</td><td>${e.biomasa_promedio} g</td>
+            <tr><td>${e.nombre_comun}</td><td>${e.total_corridas}</td><td>${e.biomasa_promedio} g</td>
             <td><b>${e.eficiencia_diaria} g/día</b></td><td>${e.tiempo_promedio_madurez} días</td><td>${e.corridas_muertas}</td></tr>`).join('');
         $('table-sitios').querySelector('tbody').innerHTML = (rep.mejores_sitios || []).map(s => `
             <tr><td>${s.nombre} (${s.pais || ''})</td><td>${s.nombre_comun}</td><td><b>${s.idoneidad}</b> ${s.clase_idoneidad}</td><td>${s.ocurrencias_gbif ?? '—'}</td><td>${(s.fecha_creacion || '').slice(0, 10)}</td></tr>`).join('')
@@ -718,10 +680,10 @@ async function abrirModalReportes() {
         $('table-history').querySelector('tbody').innerHTML = (hist || []).map(s => `
             <tr><td>${(s.fecha_creacion || '').slice(0, 10)}</td><td>${s.nombre}</td><td>${s.nombre_comun}</td><td>${s.ubicacion_nombre || '—'}</td>
             <td>${s.modelo_matematico}</td><td>${s.biomasa_final} g</td>
-            <td><button class="btn-load-sim" data-id="${s.id}" style="padding:4px 8px;">🔄 Cargar</button></td></tr>`).join('');
+            <td><button class="btn-load-sim" data-id="${s.id}" style="padding:4px 8px;">Cargar</button></td></tr>`).join('');
         document.querySelectorAll('.btn-load-sim').forEach(btn => btn.addEventListener('click', () => cargarSimulacionHistorica(btn.dataset.id)));
     } catch (err) {
-        $('report-kpis').innerHTML = `<p style="color:#f39c12">No se pudieron cargar los reportes (${err.message}).</p>`;
+        $('report-kpis').innerHTML = `<p style="color:#d4a03a">No se pudieron cargar los reportes (${err.message}).</p>`;
     }
 }
 
@@ -788,17 +750,17 @@ function actualizarPanelRaycaster() {
     const btnCut = $('btn-cut-quiote');
     const quioteYaEmergio = est.fraccion > 0.62 && !est.muerta;
     if (agave.userData.quioteCortado) {
-        statusQuioteEl.innerText = '✂️ Desquiotado (+12% biomasa en piña)';
+        statusQuioteEl.innerText = 'Desquiotado (+12% biomasa en piña)';
         btnCut.classList.remove('hidden');
         btnCut.disabled = true;
-        btnCut.innerText = '✅ Quiote ya cortado en esta planta';
+        btnCut.innerText = 'Quiote ya cortado en esta planta';
     } else if (quioteYaEmergio) {
-        statusQuioteEl.innerText = '🌿 Quiote emergido (listo para corte)';
+        statusQuioteEl.innerText = 'Quiote emergido (listo para corte)';
         btnCut.classList.remove('hidden');
         btnCut.disabled = false;
-        btnCut.innerText = `✂️ Cortar Quiote de Planta #${agave.userData.idAgave}`;
+        btnCut.innerText = `Cortar Quiote de Planta #${agave.userData.idAgave}`;
     } else {
-        statusQuioteEl.innerText = est.muerta ? '💀 Planta sin actividad biológica' : '🌱 Aún sin quiote (emerge al 62% de madurez)';
+        statusQuioteEl.innerText = est.muerta ? 'Planta sin actividad biológica' : 'Aún sin quiote (emerge al 62% de madurez)';
         btnCut.classList.add('hidden');
     }
 }
@@ -900,7 +862,7 @@ $('toggle-ab').addEventListener('change', (e) => {
 $('btn-tl-live').addEventListener('click', () => {
     anioSeleccionadoParaEdicion = null;
     $('btn-tl-live').classList.add('hidden');
-    $('timeline-edit-status').innerText = '💡 Haz clic en una línea anual para editar o ver su clima';
+    $('timeline-edit-status').innerText = 'Haz clic en una línea anual para editar o ver su clima';
     $('tl-detail-text').innerText = 'Modo en vivo: los sliders muestran automáticamente el clima del año en curso.';
     cargarSlidersDesdeAnio(obtenerAnioDesdeTick(currentDay));
     renderizarNodosTimeline();
@@ -908,7 +870,7 @@ $('btn-tl-live').addEventListener('click', () => {
 
 $('btn-pause-growth').addEventListener('click', (e) => {
     isGrowing = !isGrowing;
-    e.target.innerText = isGrowing ? '⏸️ Pausar' : '▶️ Reanudar';
+    e.target.innerText = isGrowing ? 'Pausar' : 'Reanudar';
 });
 
 function reiniciarSimulacion() {
@@ -927,7 +889,7 @@ function reiniciarSimulacion() {
     growthChart.data.datasets.forEach(d => d.data = []);
     growthChart.update();
     isGrowing = true;
-    $('btn-pause-growth').innerText = '⏸️ Pausar';
+    $('btn-pause-growth').innerText = 'Pausar';
     renderizarNodosTimeline();
 }
 
@@ -981,8 +943,8 @@ function actualizarBannerGeo() {
     }
     const u = contextoGeo.ubicacion;
     banner.classList.remove('hidden');
-    $('geo-context-texto').innerHTML = `📍 <b>${u.nombre}</b> · clima real NASA POWER ${u.periodo || ''}`
-        + (contextoGeo.ubicacionB ? `<br>⚖️ Fila B: <b>${contextoGeo.ubicacionB.nombre}</b>` : '');
+    $('geo-context-texto').innerHTML = `<b>${u.nombre}</b> · clima real NASA POWER ${u.periodo || ''}`
+        + (contextoGeo.ubicacionB ? `<br>Fila B: <b>${contextoGeo.ubicacionB.nombre}</b>` : '');
 }
 
 function cambiarModo(nuevo) {
@@ -1012,7 +974,7 @@ function lanzarSimulacionGeo(op) {
         activarAB(false);
     }
     actualizarBannerGeo();
-    $('timeline-edit-status').innerText = `🌍 Línea del tiempo con clima real (${op.ubicacion.periodo || 'NASA POWER'})`;
+    $('timeline-edit-status').innerText = `Línea del tiempo con clima real (${op.ubicacion.periodo || 'NASA POWER'})`;
     cambiarModo('parcela');
     reiniciarSimulacion();
 }
@@ -1048,7 +1010,7 @@ function actualizarBarra(idBarra, idTexto, valor, umbralRojo = 40) {
     const bar = $(idBarra);
     $(idTexto).innerText = `${valor}%`;
     bar.style.width = `${Math.min(100, valor)}%`;
-    bar.style.background = valor > umbralRojo ? '#e74c3c' : (valor > umbralRojo / 2 ? '#f39c12' : '#2ecc71');
+    bar.style.background = valor > umbralRojo ? '#cf5848' : (valor > umbralRojo / 2 ? '#d4a03a' : '#3fa66b');
 }
 
 function animate() {
@@ -1076,9 +1038,8 @@ function animate() {
     const climaAnio = timelineAnios[anioCurso - 1];
     const luzVal = climaAnio.luz / 100;
     dirLight.intensity = 0.4 + luzVal * 1.8;
-    const bg = colorNoche.clone().lerp(colorDia, luzVal);
-    scene.background = bg;
-    scene.fog.color = bg;
+    escenario.actualizarCielo(Math.min(1, 0.25 + luzVal));
+    luzCielo.intensity = 0.45 + luzVal * 0.75;
     materialTerreno.color.copy(colorSueloSeco).lerp(colorSueloHumedo, Math.min(1, climaAnio.agua / 80));
 
     const paramsA = obtenerParamsBaseA();
@@ -1122,7 +1083,7 @@ function animate() {
     $('kpi-biomass').innerText = estadoA.biomasa;
     $('kpi-leaves').innerText = `${estadoA.hojas} / ${estadoA.ramas}`;
     $('kpi-icr').innerText = estadoA.icr;
-    $('kpi-harvest').innerText = estadoA.muerta ? '💀 Muerta' : `${estadoA.diasCosecha} d`;
+    $('kpi-harvest').innerText = estadoA.muerta ? 'Muerta' : `${estadoA.diasCosecha} d`;
 
     actualizarBarra('bar-s-water', 'lbl-s-water', estadoA.estresHidrico);
     actualizarBarra('bar-s-temp', 'lbl-s-temp', estadoA.estresTermico);

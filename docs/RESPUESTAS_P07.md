@@ -1,6 +1,6 @@
 # Respuestas - Práctica 07 (Publicación en itch.io)
 
-> Las respuestas marcadas con **✍️ Completar** dependen del hosting que se use al final o de las pruebas con personas, y hay que llenarlas después de publicar.
+> Las respuestas marcadas con **Completar** dependen del hosting que se use al final o de las pruebas con personas, y hay que llenarlas después de publicar.
 
 ## 1. ¿Qué partes del proyecto se pudieron subir a itch.io y cuáles no? ¿Por qué?
 
@@ -17,7 +17,7 @@
 
 ## 2. ¿Qué hosting gratuito se eligió para el backend y por qué? ¿Qué limitaciones aparecieron?
 
-**✍️ Completar con lo que se haya usado.** Propuesta preparada en el repositorio: **Koyeb** con el `Dockerfile` del proyecto, más **MySQL en Aiven** (o TiDB Cloud). Se eligió por estas razones:
+**Completar con lo que se haya usado.** Propuesta preparada en el repositorio: **Koyeb** con el `Dockerfile` del proyecto, más **MySQL en Aiven** (o TiDB Cloud). Se eligió por estas razones:
 
 - Despliega directo desde GitHub y redespliega en cada push.
 - Usa PHP 8.2 oficial con cURL y HTTPS automático.
@@ -62,7 +62,7 @@ Access-Control-Allow-Headers: Content-Type
 Access-Control-Max-Age: 86400
 ```
 
-**✍️ Agregar** la captura de la consola de itch.io sin errores y la del encabezado en la pestaña Network.
+**Agregar** la captura de la consola de itch.io sin errores y la del encabezado en la pestaña Network.
 
 ## 5. ¿Cómo funciona el modo demo? ¿Qué ubicaciones y datos se incluyeron y por qué?
 
@@ -70,7 +70,7 @@ Access-Control-Max-Age: 86400
 
 1. Si `VITE_API_URL` está vacía, o la URL lleva `?demo=1`, entra directo en modo demo.
 2. Si no, hace `fetch(API + '/health')` con un `AbortController` de **4 s**.
-3. Si la respuesta no llega, no es `ok` o tarda más, carga `./data/demo.json`, muestra el banner **"🗂️ Modo demo: datos precargados"** con el motivo y cambia los indicadores a "Modo demo".
+3. Si la respuesta no llega, no es `ok` o tarda más, carga `./data/demo.json`, muestra el banner **"Modo demo: datos precargados"** con el motivo y cambia los indicadores a "Modo demo".
 4. Si el backend deja de responder a mitad de la sesión (error de red), cambia a modo demo en ese momento.
 
 Las funciones `apiGet` y `apiPost` atienden las mismas rutas desde los datos precargados, así que el resto de la app no sabe en qué modo está:
@@ -79,7 +79,7 @@ Las funciones `apiGet` y `apiPost` atienden las mismas rutas desde los datos pre
 - `/geo/buscar` filtra las 10 zonas por nombre.
 - Lo que se guarda (análisis y simulaciones) se queda en el `localStorage` del navegador.
 
-El botón "🔄 Reintentar conexión" vuelve a probar `/health` y, si responde, recarga en modo en vivo.
+El botón "Reintentar conexión" vuelve a probar `/health` y, si responde, recarga en modo en vivo.
 
 **Datos incluidos** (≈ 250 KB, generados con `npm run demo` desde el backend real):
 
@@ -142,7 +142,7 @@ El proyecto no usa modelos glTF, así que no hizo falta Draco ni KTX2.
 
 ## 9. Comportamiento en pantallas pequeñas y en pantalla completa
 
-- **Pantalla completa:** se usa el botón de itch.io (*Fullscreen button* en las opciones de embed) y también el botón ⛶ de la app (Fullscreen API, si el iframe lo permite). Al cambiar de tamaño, los lienzos de Three.js recalculan cámara y renderer con el evento `resize`.
+- **Pantalla completa:** se usa el botón de itch.io (*Fullscreen button* en las opciones de embed) y también el botón de la app (Fullscreen API, si el iframe lo permite). Al cambiar de tamaño, los lienzos de Three.js recalculan cámara y renderer con el evento `resize`.
 - **Iframe de 1280 × 720:** a menos de 1340 px la barra de modo se vuelve una franja superior, y el banner demo se coloca debajo de ella sin tapar los paneles.
 - **Tablet (< 900 px):** los paneles ocupan el ancho y el panel de datos baja.
 - **Celular (< 600 px):**
@@ -151,11 +151,11 @@ El proyecto no usa modelos glTF, así que no hizo falta Draco ni KTX2.
   - Se usa `100dvh` para que la barra del navegador móvil no corte los paneles.
 - **Teclado dentro del iframe:** los lienzos reciben foco al hacer clic (`tabindex`), y Esc cierra cualquier ventana.
 
-Probado en el navegador a 800 × 600 (iframe pequeño), en 375 × 812 (celular) y en escritorio. **✍️ Completar** con la prueba en un celular real desde itch.io.
+Probado en el navegador a 800 × 600 (iframe pequeño), en 375 × 812 (celular) y en escritorio. **Completar** con la prueba en un celular real desde itch.io.
 
 ## 10. Prueba con 2 personas externas
 
-**✍️ Completar después de la prueba.** Guía sugerida:
+**Completar después de la prueba.** Guía sugerida:
 
 - Pedir que abran el enlace sin explicarles nada y observar dónde hacen clic primero.
 - Ver si entienden el índice de idoneidad y si encuentran "Simular aquí" y la comparación A/B.
@@ -183,9 +183,9 @@ butler solo sube los archivos que cambiaron (parches binarios), e itch.io actual
 
 | | itch.io | GitHub Pages | Netlify | Hosting propio |
 |---|---|---|---|---|
-| Página de producto (portada, capturas, devlog, comentarios, estadísticas) | ✅ incluida | ❌ | ❌ | hay que hacerla |
+| Página de producto (portada, capturas, devlog, comentarios, estadísticas) | Sí, incluida | No | No | hay que hacerla |
 | Público y descubrimiento | comunidad de juegos y herramientas; poco público científico | desarrolladores | ninguno | ninguno |
-| Backend / funciones serverless | ❌ | ❌ | ✅ (Functions) | ✅ completo |
+| Backend / funciones serverless | No | No | Sí (Functions) | Sí, completo |
 | URL y dominio propio | subdominio fijo, la app vive en un iframe | dominio propio | dominio propio | dominio propio |
 | Despliegue | zip o butler | push a una rama | push + build automático | manual o CI |
 | Restricciones | iframe (foco, tamaño, CORS desde `*.itch.zone`), 1,000 archivos, 500 MB | sitio estático, 1 GB | límites del plan gratuito | mantenimiento y seguridad |

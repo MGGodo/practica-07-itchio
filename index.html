@@ -16,18 +16,19 @@
 
     <!-- BARRA DE MODO -->
     <nav id="mode-bar">
-        <button id="btn-modo-globo" class="activo">🌍 Observatorio Global</button>
-        <button id="btn-modo-parcela">🌱 Parcela 3D (Simulación)</button>
-        <button id="btn-reports" class="btn-accent">📊 Reportes</button>
-        <button class="btn-qa-open btn-dark" title="Modelo agronómico y fuentes de datos">📖 Metodología</button>
-        <button id="btn-creditos" class="btn-creditos" title="Autores, herramientas y licencias">ℹ️ Créditos</button>
-        <button id="btn-pantalla-completa" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+        <button id="btn-modo-globo" class="activo">Observatorio Global</button>
+        <button id="btn-modo-parcela">Parcela 3D (Simulación)</button>
+        <span class="separador"></span>
+        <button id="btn-reports" class="btn-accent">Reportes</button>
+        <button class="btn-qa-open btn-dark" title="Modelo agronómico y fuentes de datos">Metodología</button>
+        <button id="btn-creditos" class="btn-creditos" title="Autores, herramientas y licencias">Créditos</button>
+        <button id="btn-pantalla-completa" title="Pantalla completa" aria-label="Pantalla completa"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </nav>
 
     <!-- BANNER DE MODO DEMO (se muestra si el backend no responde) -->
     <div id="banner-demo" class="hidden" role="status">
-        <span>🗂️ <b>Modo demo:</b> datos precargados de 10 zonas de referencia. <small id="banner-demo-motivo"></small></span>
-        <button id="btn-reintentar-backend">🔄 Reintentar conexión</button>
+        <span><b>Modo demo:</b> datos precargados de 10 zonas de referencia. <small id="banner-demo-motivo"></small></span>
+        <button id="btn-reintentar-backend">Reintentar conexión</button>
     </div>
 
     <!-- ===================== MODO GLOBO ===================== -->
@@ -41,7 +42,7 @@
             <label for="geo-buscar">Buscar lugar (Open-Meteo Geocoding):</label>
             <div class="fila-buscar">
                 <input type="text" id="geo-buscar" placeholder="Ej. Jutiapa, Córdoba, Tequila…">
-                <button id="geo-buscar-btn">🔎</button>
+                <button id="geo-buscar-btn" title="Buscar" aria-label="Buscar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
             </div>
             <ul id="geo-resultados" class="lista-resultados"></ul>
             <p class="nota">…o haz clic en cualquier punto del globo.</p>
@@ -60,11 +61,11 @@
         <div class="control-section">
             <h2>Capas</h2>
             <div class="capas">
-                <label><input type="checkbox" id="capa-ocurrencias" checked> 🌿 Ocurrencias GBIF (puntos)</label>
-                <label><input type="checkbox" id="capa-densidad"> 🔥 Densidad GBIF (todos los registros)</label>
-                <label><input type="checkbox" id="capa-referencias" checked> 📍 Zonas de referencia</label>
-                <label><input type="checkbox" id="capa-guardados" checked> 💾 Análisis guardados</label>
-                <label><input type="checkbox" id="capa-reticula" checked> 🌐 Retícula 30°</label>
+                <label><input type="checkbox" id="capa-ocurrencias" checked> Ocurrencias GBIF (puntos)</label>
+                <label><input type="checkbox" id="capa-densidad"> Densidad GBIF (todos los registros)</label>
+                <label><input type="checkbox" id="capa-referencias" checked> Zonas de referencia</label>
+                <label><input type="checkbox" id="capa-guardados" checked> Análisis guardados</label>
+                <label><input type="checkbox" id="capa-reticula" checked> Retícula 30°</label>
             </div>
         </div>
 
@@ -74,28 +75,28 @@
         </div>
 
         <div class="control-section ab-box">
-            <h2>⚖️ Comparador A/B geográfico</h2>
+            <h2>Comparador A/B geográfico</h2>
             <p id="slot-a" class="slot slot-a"></p>
             <p id="slot-b" class="slot slot-b"></p>
             <div class="btn-grid">
-                <button id="btn-comparar-ab" class="btn-accent" disabled>⚖️ Comparar A/B</button>
-                <button id="btn-ejemplo-ab" class="btn-secondary">🇬🇹 vs 🇪🇸 Ejemplo</button>
+                <button id="btn-comparar-ab" class="btn-accent" disabled>Comparar A/B</button>
+                <button id="btn-ejemplo-ab" class="btn-secondary">Ejemplo: Jutiapa vs Córdoba</button>
             </div>
         </div>
 
-        <button id="btn-ranking" class="btn-primary btn-ancho">🏆 Ranking de idoneidad (especie × ubicación)</button>
+        <button id="btn-ranking" class="btn-primary btn-ancho">Ranking de idoneidad (especie × ubicación)</button>
     </aside>
 
     <aside id="geo-datos" class="panel solo-globo">
         <div id="geo-placeholder">
-            <h2>📡 Datos reales del punto</h2>
+            <h2>Datos reales del punto</h2>
             <p class="nota">Haz clic en el globo, en una zona de referencia o busca un lugar. El servidor consultará en paralelo:</p>
             <ul class="lista-fuentes">
-                <li>🛰️ <b>NASA POWER</b>: clima agroclimático 7 años (temperatura, lluvia, radiación)</li>
-                <li>🌦️ <b>Open-Meteo</b>: condiciones actuales y humedad del suelo</li>
-                <li>🪨 <b>SoilGrids</b>: pH, textura, carbono y nitrógeno del suelo</li>
-                <li>🌿 <b>GBIF</b>: ocurrencias de cada especie en el radio</li>
-                <li>🗺️ <b>Nominatim/OSM</b>: nombre del lugar</li>
+                <li><b>NASA POWER</b>: clima agroclimático 7 años (temperatura, lluvia, radiación)</li>
+                <li><b>Open-Meteo</b>: condiciones actuales y humedad del suelo</li>
+                <li><b>SoilGrids</b>: pH, textura, carbono y nitrógeno del suelo</li>
+                <li><b>GBIF</b>: ocurrencias de cada especie en el radio</li>
+                <li><b>Nominatim/OSM</b>: nombre del lugar</li>
             </ul>
             <p class="nota">Cada respuesta se guarda en el caché del servidor para no repetir llamadas. Sin conexión al servidor, la app usa datos precargados (modo demo).</p>
         </div>
@@ -117,39 +118,39 @@
             </div>
 
             <div class="btn-grid acciones-geo">
-                <button id="btn-simular-aqui" class="btn-primary">▶️ Simular aquí (7 años reales)</button>
-                <button id="btn-guardar-analisis">💾 Guardar análisis</button>
+                <button id="btn-simular-aqui" class="btn-primary">Simular aquí (7 años reales)</button>
+                <button id="btn-guardar-analisis">Guardar análisis</button>
                 <button id="btn-fijar-a" class="btn-a">Fijar como A</button>
                 <button id="btn-fijar-b" class="btn-b">Fijar como B</button>
             </div>
 
             <details open>
-                <summary>🧠 Decisiones geo-agronómicas</summary>
+                <summary>Decisiones geo-agronómicas</summary>
                 <ul id="geo-reglas" class="reglas"></ul>
             </details>
             <details open>
-                <summary>🏆 Especies del catálogo en este punto</summary>
+                <summary>Especies del catálogo en este punto</summary>
                 <table class="mini-tabla"><thead><tr><th>#</th><th>Especie</th><th>Idon.</th><th>Sim. 7 años</th></tr></thead><tbody id="geo-ranking-especies"></tbody></table>
             </details>
             <details open>
-                <summary>🛰️ Clima histórico (NASA POWER)</summary>
+                <summary>Clima histórico (NASA POWER)</summary>
                 <div id="geo-clima" class="datos-grid"></div>
                 <div class="chart-mini"><canvas id="geo-clima-chart"></canvas></div>
             </details>
             <details>
-                <summary>🌦️ Condiciones actuales (Open-Meteo)</summary>
+                <summary>Condiciones actuales (Open-Meteo)</summary>
                 <div id="geo-actual" class="datos-grid"></div>
             </details>
             <details>
-                <summary>🪨 Suelo (SoilGrids)</summary>
+                <summary>Suelo (SoilGrids)</summary>
                 <div id="geo-suelo" class="datos-grid"></div>
             </details>
             <details>
-                <summary>🌿 Biodiversidad (GBIF)</summary>
+                <summary>Biodiversidad (GBIF)</summary>
                 <div id="geo-gbif"></div>
             </details>
             <details>
-                <summary>🎛️ Parámetros de simulación derivados</summary>
+                <summary>Parámetros de simulación derivados</summary>
                 <div id="geo-params" class="datos-grid"></div>
             </details>
         </div>
@@ -158,15 +159,15 @@
     <!-- ===================== MODO PARCELA ===================== -->
     <aside id="controls-panel" class="panel solo-parcela">
         <div class="panel-header">
-            <h1>🌱 Parcela Experimental</h1>
+            <h1>Parcela Experimental</h1>
             <span id="db-status" class="badge badge-warn">Conectando API...</span>
         </div>
 
         <div id="geo-context" class="geo-context hidden">
             <p id="geo-context-texto"></p>
             <div class="btn-grid">
-                <button id="btn-volver-globo" class="btn-small">🌍 Volver al globo</button>
-                <button id="btn-quitar-geo" class="btn-small btn-secondary">✖ Usar clima manual</button>
+                <button id="btn-volver-globo" class="btn-small">Volver al globo</button>
+                <button id="btn-quitar-geo" class="btn-small btn-secondary">× Usar clima manual</button>
             </div>
         </div>
 
@@ -193,49 +194,49 @@
                 <input type="range" id="param-k" min="500" max="8000" step="100" value="4500">
             </div>
             <div class="slider-row">
-                <label>☀️ Radiación (% pleno sol): <span><span id="val-luz">65</span>%</span></label>
+                <label>Radiación (% pleno sol): <span><span id="val-luz">65</span>%</span></label>
                 <input type="range" id="param-luz" min="0" max="100" step="1" value="65">
                 <small id="rango-luz" class="rango"></small>
             </div>
             <div class="slider-row">
-                <label>💧 Agua aprovechable del suelo: <span><span id="val-agua">48</span>%</span></label>
+                <label>Agua aprovechable del suelo: <span><span id="val-agua">48</span>%</span></label>
                 <input type="range" id="param-agua" min="0" max="100" step="1" value="48">
                 <small id="rango-agua" class="rango"></small>
             </div>
             <div class="slider-row">
-                <label>🌡️ Temperatura media: <span><span id="val-temp">22</span> °C</span></label>
+                <label>Temperatura media: <span><span id="val-temp">22</span> °C</span></label>
                 <input type="range" id="param-temp" min="-5" max="45" step="0.5" value="22">
                 <small id="rango-temp" class="rango"></small>
             </div>
             <div class="slider-row">
-                <label>❄️ Mínima extrema del año: <span><span id="val-tmin">6</span> °C</span></label>
+                <label>Mínima extrema del año: <span><span id="val-tmin">6</span> °C</span></label>
                 <input type="range" id="param-tmin" min="-15" max="20" step="0.5" value="6">
                 <small id="rango-tmin" class="rango"></small>
             </div>
             <div class="slider-row">
-                <label>🧪 Nutrientes (índice NPK): <span><span id="val-nut">63</span>%</span></label>
+                <label>Nutrientes (índice NPK): <span><span id="val-nut">63</span>%</span></label>
                 <input type="range" id="param-nut" min="0" max="100" step="1" value="63">
                 <small id="rango-nut" class="rango"></small>
             </div>
             <div class="slider-row">
-                <label>🪨 pH del suelo: <span id="val-ph">6.8</span></label>
+                <label>pH del suelo: <span id="val-ph">6.8</span></label>
                 <input type="range" id="param-ph" min="3.5" max="10" step="0.1" value="6.8">
                 <small id="rango-ph" class="rango"></small>
             </div>
             <div class="slider-row">
-                <label>🫧 CO₂ Atmosférico: <span><span id="val-co2">425</span> ppm</span></label>
+                <label>CO₂ Atmosférico: <span><span id="val-co2">425</span> ppm</span></label>
                 <input type="range" id="param-co2" min="150" max="1200" step="10" value="425">
                 <small id="rango-co2" class="rango"></small>
             </div>
             <div class="slider-row">
-                <label>⏩ Velocidad Simulación: <span><span id="val-speed">1.5</span>x</span></label>
+                <label>Velocidad Simulación: <span><span id="val-speed">1.5</span>x</span></label>
                 <input type="range" id="growth-speed" min="0.2" max="5" step="0.1" value="1.5">
             </div>
         </div>
 
         <div class="control-section ab-box">
             <div class="ab-header">
-                <label><input type="checkbox" id="toggle-ab"> ⚖️ Comparativa A/B (Fila A vs Fila B)</label>
+                <label><input type="checkbox" id="toggle-ab"> Comparativa A/B (Fila A vs Fila B)</label>
             </div>
             <div id="ab-controls" class="hidden">
                 <label for="species-b-select">Especie Escenario B (Fila Trasera):</label>
@@ -249,11 +250,11 @@
                 </select>
                 <div id="ab-manual">
                     <div class="slider-row">
-                        <label>💧 Agua Escenario B: <span><span id="val-agua-b">22</span>%</span></label>
+                        <label>Agua Escenario B: <span><span id="val-agua-b">22</span>%</span></label>
                         <input type="range" id="param-agua-b" min="0" max="100" step="1" value="22">
                     </div>
                     <div class="slider-row">
-                        <label>🌡️ Temp Escenario B: <span><span id="val-temp-b">32</span> °C</span></label>
+                        <label>Temp Escenario B: <span><span id="val-temp-b">32</span> °C</span></label>
                         <input type="range" id="param-temp-b" min="-5" max="45" step="0.5" value="32">
                     </div>
                 </div>
@@ -262,17 +263,17 @@
         </div>
 
         <div class="btn-grid">
-            <button id="btn-pause-growth">⏸️ Pausar</button>
-            <button id="btn-restart">🔄 Reiniciar</button>
-            <button id="btn-save-sim" class="btn-primary">💾 Guardar en MySQL</button>
-            <button id="btn-export-csv" class="btn-secondary">📥 Exportar CSV</button>
-            <button id="btn-export-pdf" class="btn-secondary">🖨️ Reporte PDF</button>
+            <button id="btn-pause-growth">Pausar</button>
+            <button id="btn-restart">Reiniciar</button>
+            <button id="btn-save-sim" class="btn-primary">Guardar en MySQL</button>
+            <button id="btn-export-csv" class="btn-secondary">Exportar CSV</button>
+            <button id="btn-export-pdf" class="btn-secondary">Reporte PDF</button>
             <button id="btn-camera">Reiniciar Cámara</button>
         </div>
     </aside>
 
     <aside id="analytics-panel" class="panel solo-parcela">
-        <h2>📈 Tablero de KPIs Biológicos</h2>
+        <h2>Tablero de KPIs Biológicos</h2>
         <div class="kpi-grid">
             <div class="kpi-card"><span class="kpi-label">Día Actual</span><strong id="kpi-day">0</strong></div>
             <div class="kpi-card"><span class="kpi-label">Altura (m)</span><strong id="kpi-height">0.00</strong></div>
@@ -303,7 +304,7 @@
         </div>
 
         <div id="decision-box" class="decision-ok">
-            <h3>🧠 Motor de Toma de Decisiones</h3>
+            <h3>Motor de Toma de Decisiones</h3>
             <p id="decision-text">Iniciando monitoreo fisiológico...</p>
             <p id="ab-winner-text" class="hidden"></p>
         </div>
@@ -313,7 +314,7 @@
         </div>
 
         <div id="model-explanation-box">
-            <h4 id="model-exp-title">📐 Modelo Logístico de Verhulst</h4>
+            <h4 id="model-exp-title">Modelo Logístico de Verhulst</h4>
             <p id="model-exp-desc"></p>
         </div>
     </aside>
@@ -321,10 +322,10 @@
     <div id="timeline-bar" class="solo-parcela">
         <div class="timeline-header">
             <div>
-                <span class="timeline-title">⏳ Línea del Tiempo (Ciclo Agave: 7 Años)</span>
+                <span class="timeline-title">Línea del Tiempo (Ciclo Agave: 7 Años)</span>
                 <span id="timeline-current-year" class="badge badge-ok">En curso: Año 1</span>
             </div>
-            <span id="timeline-edit-status" class="timeline-hint">💡 Haz clic en una línea anual para editar o ver su clima</span>
+            <span id="timeline-edit-status" class="timeline-hint">Haz clic en una línea anual para editar o ver su clima</span>
         </div>
         <div class="timeline-track-wrapper">
             <div class="timeline-progress-bg"><div id="timeline-progress-fill"></div></div>
@@ -332,7 +333,7 @@
         </div>
         <div id="timeline-node-details" class="timeline-details">
             <span id="tl-detail-text">Selecciona un año para ajustar su clima con los sliders de la izquierda.</span>
-            <button id="btn-tl-live" class="btn-small hidden">🔓 Volver a Modo en Vivo</button>
+            <button id="btn-tl-live" class="btn-small hidden">Volver a Modo en Vivo</button>
         </div>
     </div>
 
@@ -347,15 +348,15 @@
             <p><strong>Contribución a Biomasa:</strong> <span id="info-biomass-part">0</span> g (<span id="info-biomass-pct">0</span>%)</p>
             <p><strong>Estado Quiote:</strong> <span id="info-quiote-status">En desarrollo</span></p>
             <p><strong>Descripción:</strong> <span id="info-desc">---</span></p>
-            <button id="btn-cut-quiote" class="btn-cut hidden">✂️ Cortar Quiote (Desquiote)</button>
+            <button id="btn-cut-quiote" class="btn-cut hidden">Cortar Quiote (Desquiote)</button>
         </div>
     </div>
 
     <!-- ===================== MODALES ===================== -->
     <div id="save-modal" class="modal-overlay hidden">
         <div class="modal-card" style="max-width: 480px;">
-            <button class="btn-close" id="btn-close-save">✖</button>
-            <h2>💾 Guardar Simulación en MySQL</h2>
+            <button class="btn-close" id="btn-close-save">×</button>
+            <h2>Guardar Simulación en MySQL</h2>
             <div class="form-group">
                 <label>Nombre del Experimento:</label>
                 <input type="text" id="sim-name" placeholder="Ej. Agave azul en Tequila con clima 2019-2025">
@@ -371,17 +372,17 @@
 
     <div id="ab-modal" class="modal-overlay hidden">
         <div class="modal-card">
-            <button class="btn-close" id="btn-close-ab">✖</button>
-            <h2 id="ab-titulo">⚖️ Comparación A/B</h2>
+            <button class="btn-close" id="btn-close-ab">×</button>
+            <h2 id="ab-titulo">Comparación A/B</h2>
             <div class="modal-scroll" id="ab-contenido"></div>
-            <button id="btn-ab-simular" class="btn-primary" style="margin-top:12px;">▶️ Simular A (fila frontal) vs B (fila trasera) en la parcela 3D</button>
+            <button id="btn-ab-simular" class="btn-primary" style="margin-top:12px;">Simular A (fila frontal) vs B (fila trasera) en la parcela 3D</button>
         </div>
     </div>
 
     <div id="ranking-modal" class="modal-overlay hidden">
         <div class="modal-card">
-            <button class="btn-close" id="btn-close-ranking">✖</button>
-            <h2>🏆 Ranking de idoneidad (datos reales)</h2>
+            <button class="btn-close" id="btn-close-ranking">×</button>
+            <h2>Ranking de idoneidad (datos reales)</h2>
             <div class="ranking-controles">
                 <label for="ranking-especie">Especie:</label>
                 <select id="ranking-especie"></select>
@@ -399,26 +400,26 @@
 
     <div id="reports-modal" class="modal-overlay hidden">
         <div class="modal-card">
-            <button class="btn-close" id="btn-close-reports">✖</button>
-            <h2>📊 Reportes Analíticos e Historial MySQL</h2>
+            <button class="btn-close" id="btn-close-reports">×</button>
+            <h2>Reportes Analíticos e Historial MySQL</h2>
             <div class="modal-scroll">
                 <div class="report-summary" id="report-kpis"></div>
-                <h3>🏆 Top 5 Simulaciones por Biomasa</h3>
+                <h3>Top 5 Simulaciones por Biomasa</h3>
                 <table class="data-table" id="table-top5">
                     <thead><tr><th>ID</th><th>Experimento</th><th>Especie</th><th>Ubicación</th><th>Modelo</th><th>Biomasa</th><th>Estado</th><th>Estrés</th></tr></thead>
                     <tbody></tbody>
                 </table>
-                <h3>🌍 Mejores sitios analizados (idoneidad)</h3>
+                <h3>Mejores sitios analizados (idoneidad)</h3>
                 <table class="data-table" id="table-sitios">
                     <thead><tr><th>Ubicación</th><th>Especie</th><th>Idoneidad</th><th>GBIF</th><th>Fecha</th></tr></thead>
                     <tbody></tbody>
                 </table>
-                <h3>🌿 Eficiencia por Especie</h3>
+                <h3>Eficiencia por Especie</h3>
                 <table class="data-table" id="table-efficiency">
                     <thead><tr><th>Especie</th><th>Corridas</th><th>Biomasa Prom.</th><th>Eficiencia</th><th>Madurez Prom.</th><th>Muertes</th></tr></thead>
                     <tbody></tbody>
                 </table>
-                <h3>🕒 Historial (Cargar y Reproducir)</h3>
+                <h3>Historial (Cargar y Reproducir)</h3>
                 <table class="data-table" id="table-history">
                     <thead><tr><th>Fecha</th><th>Nombre</th><th>Especie</th><th>Ubicación</th><th>Modelo</th><th>Biomasa</th><th>Acción</th></tr></thead>
                     <tbody></tbody>
@@ -429,8 +430,8 @@
 
     <div id="qa-modal" class="modal-overlay hidden">
         <div class="modal-card">
-            <button class="btn-close" id="btn-close-qa">✖</button>
-            <h2>📖 Metodología y preguntas frecuentes</h2>
+            <button class="btn-close" id="btn-close-qa">×</button>
+            <h2>Metodología y preguntas frecuentes</h2>
             <div class="modal-scroll qa-scroll" id="qa-contenido">
                 <p>Cargando respuestas desde <code>docs/RESPUESTAS.md</code>…</p>
             </div>
@@ -439,31 +440,31 @@
 
     <div id="creditos-modal" class="modal-overlay hidden">
         <div class="modal-card modal-creditos">
-            <button class="btn-close" id="btn-close-creditos" aria-label="Cerrar">✖</button>
+            <button class="btn-close" id="btn-close-creditos" aria-label="Cerrar">×</button>
             <h2>🌍 Observatorio Global de Cultivos <small class="version">v1.0</small></h2>
             <div class="modal-scroll qa-scroll">
                 <p class="creditos-lema">Elige un punto del planeta y descubre, con datos reales de clima, suelo y biodiversidad, si ahí puede crecer un agave… y qué le pasaría en 7 años.</p>
 
-                <h3>🧭 Cómo se usa</h3>
+                <h3>Cómo se usa</h3>
                 <ol>
                     <li><b>Haz clic en el globo</b> o en una zona de referencia (pines azules) para consultar clima, suelo y registros GBIF del lugar.</li>
                     <li>Revisa el <b>índice de idoneidad</b>, las decisiones agronómicas y el ranking de especies en el panel derecho.</li>
-                    <li><b>▶️ Simular aquí</b> abre la parcela 3D con los 7 años de clima real del sitio.</li>
-                    <li><b>Fija A y B</b> y pulsa <b>⚖️ Comparar</b> para enfrentar dos ubicaciones, o usa <b>🏆 Ranking</b>.</li>
+                    <li><b>Simular aquí</b> abre la parcela 3D con los 7 años de clima real del sitio.</li>
+                    <li><b>Fija A y B</b> y pulsa <b>Comparar</b> para enfrentar dos ubicaciones, o usa <b>Ranking</b>.</li>
                 </ol>
 
-                <h3>👩‍💻 Desarrollado por</h3>
+                <h3>Desarrollado por</h3>
                 <p><b>Chavarin &amp; Godinez</b></p>
                 <p>Proyecto realizado para la clase <b>Bioinformática y Biología Computacional Avanzados</b>, impartida por el <b>Profesor José Luis David Bonilla Carranza</b>.</p>
 
-                <h3>🛠️ Herramientas</h3>
+                <h3>Herramientas</h3>
                 <ul>
                     <li><b>Three.js</b> (globo y parcela 3D) · <b>Chart.js</b> (gráficas) · <b>marked</b> (documentación) · <b>Vite</b> (build de producción)</li>
                     <li><b>PHP 8 + FlightPHP</b> (API y proxy cURL con caché) · <b>MySQL / MariaDB</b> (análisis, simulaciones y caché)</li>
                     <li>Publicado en <b>itch.io</b>; backend en un servidor propio con HTTPS.</li>
                 </ul>
 
-                <h3>📡 Fuentes de datos y licencias</h3>
+                <h3>Fuentes de datos y licencias</h3>
                 <ul>
                     <li><b>GBIF</b>, Global Biodiversity Information Facility (gbif.org): ocurrencias y mapas de densidad. Registros bajo CC0 / CC BY 4.0 / CC BY-NC 4.0 según cada conjunto de datos.</li>
                     <li><b>NASA POWER</b> (power.larc.nasa.gov): clima histórico mensual. Datos obtenidos del proyecto NASA Langley Research Center POWER, financiado por el programa NASA Earth Science / Applied Science.</li>
@@ -472,9 +473,9 @@
                     <li><b>Nominatim / OpenStreetMap</b>: nombres de lugares. © colaboradores de OpenStreetMap, ODbL.</li>
                     <li>Texturas del globo: NASA Blue Marble y topografía (dominio público), vía three-globe.</li>
                 </ul>
-                <p><small>Los umbrales del modelo de crecimiento (de favorable a muerte irreversible) provienen de literatura agronómica sobre <i>Agave</i>; ver “📖 Metodología”.</small></p>
+                <p><small>Los umbrales del modelo de crecimiento (de favorable a muerte irreversible) provienen de literatura agronómica sobre <i>Agave</i>; ver “Metodología”.</small></p>
             </div>
-            <button id="btn-comenzar" class="btn-comenzar">🚀 Comenzar</button>
+            <button id="btn-comenzar" class="btn-comenzar">Comenzar</button>
         </div>
     </div>
 

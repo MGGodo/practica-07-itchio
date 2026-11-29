@@ -19,7 +19,7 @@ En itch.io entra a **Dashboard → Create new project** y llena estos campos:
 | Release status | Released |
 | Pricing | **No payments** |
 | Uploads | `observatorio-cultivos-v1.0.0.zip` → marcar **This file will be played in the browser** |
-| Embed options | Viewport **1280 × 720** · ✅ Mobile friendly (orientación automática) · ✅ Fullscreen button · ✅ Enable scrollbars: no |
+| Embed options | Viewport **1280 × 720** · Mobile friendly (orientación automática) · Fullscreen button · Enable scrollbars: no |
 | Frame options | Click to launch in fullscreen: **no** (que se vea en la página) |
 | Genre | Simulation / Educational |
 | Tags | ver abajo |
@@ -38,18 +38,18 @@ En itch.io entra a **Dashboard → Create new project** y llena estos campos:
 >
 > El **Observatorio Global de Cultivos** es una herramienta científica en el navegador. Para cada punto que eliges consulta:
 >
-> - 🛰️ **Clima histórico 2019-2025** (NASA POWER): temperatura, heladas, lluvia y radiación solar
-> - 🌦️ **Condiciones actuales** (Open-Meteo)
-> - 🪨 **Suelo** (SoilGrids, ISRIC): pH, textura, carbono y nitrógeno
-> - 🌿 **Biodiversidad** (GBIF): registros reales de cada especie de agave cerca del lugar
+> - **Clima histórico 2019-2025** (NASA POWER): temperatura, heladas, lluvia y radiación solar
+> - **Condiciones actuales** (Open-Meteo)
+> - **Suelo** (SoilGrids, ISRIC): pH, textura, carbono y nitrógeno
+> - **Biodiversidad** (GBIF): registros reales de cada especie de agave cerca del lugar
 >
 > Con esos datos calcula un **índice de idoneidad (0-100)** para 5 especies, explica las decisiones agronómicas (riesgo de helada, sequía, suelo pesado…) y **simula 7 años de crecimiento** en una parcela 3D usando el clima real del sitio, desde el crecimiento favorable hasta la muerte irreversible de la planta.
 >
 > **Cómo se usa**
 > 1. Haz clic en el globo o en una zona de referencia (pines azules).
 > 2. Revisa la idoneidad y el ranking de especies en el panel derecho.
-> 3. **▶️ Simular aquí** abre la parcela 3D con los 7 años de clima real.
-> 4. **Fija A y B → ⚖️ Comparar** para enfrentar dos ubicaciones (prueba el ejemplo 🇬🇹 Jutiapa vs 🇪🇸 Córdoba).
+> 3. **Simular aquí** abre la parcela 3D con los 7 años de clima real.
+> 4. **Fija A y B → Comparar** para enfrentar dos ubicaciones (prueba el ejemplo Jutiapa vs Córdoba).
 >
 > **Modo demo:** si el servidor de datos no responde, la app sigue funcionando con datos reales precargados de 10 zonas (Tequila, Apan, Oaxaca, Toluca, Almería, Iquitos…) y lo indica con un banner.
 >
@@ -80,7 +80,7 @@ En itch.io entra a **Dashboard → Create new project** y llena estos campos:
 
 1. Clic en una zona.
 2. El panel se llena de datos.
-3. ▶️ Simular aquí.
+3. Simular aquí.
 4. Las plantas crecen.
 5. Comparar A/B.
 
@@ -88,7 +88,7 @@ Exporta a menos de 3 MB para que itch.io lo acepte en las capturas.
 
 ## 5. Devlog v1.0 (copiar en *Devlog → Create post*)
 
-> **v1.0: El Observatorio llega a itch.io 🌍**
+> **v1.0: El Observatorio llega a itch.io **
 >
 > Primera versión pública del Observatorio Global de Cultivos.
 >
