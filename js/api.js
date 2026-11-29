@@ -9,13 +9,25 @@
  * configurado o la URL lleva ?demo=1, la app cambia a MODO DEMO: las mismas rutas se responden con
  * ./data/demo.json (datos reales ya consultados de 10 zonas de referencia). Si el backend deja de
  * responder a mitad de la sesión, también se cambia a modo demo.
+ *
+ * Si el backend responde pero no tiene base de datos (/health → mysql: false), el clima, el suelo y GBIF
+ * siguen en vivo, y solo las rutas que dependen de MySQL (catálogo, historial, reportes y guardados) se
+ * atienden con los datos precargados ("demo sin BD").
+ *
+ * Los servidores gratuitos se duermen: si se entró en modo demo por falta de respuesta, se sigue probando
+ * /health en segundo plano y se avisa a la interfaz cuando el servidor ya está disponible.
  */
 const API_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 const TIMEOUT_SALUD_MS = 4000;
 const RADIO_DEMO_GRADOS = 0.6;   // ~60 km: tolerancia para reconocer una zona de referencia en modo demo
 const CLAVE_LOCAL = 'observatorio-demo-guardados';
+const REINTENTOS_FONDO = { intervaloMs: 15000, maximo: 12 };   // ~3 min esperando a que despierte el servidor
+// Rutas que necesitan MySQL; sin base de datos se responden con los datos precargados
+const RUTAS_BD = /^\/(especies|reportes|simulaciones(\/-?\d+)?|geo\/(ubicaciones|analisis|cache))$/;
 
-export const conexion = { modo: 'pendiente', motivo: '', backend: API_URL || null, salud: null };
+// modo: 'vivo' | 'demo'. bd: 'mysql' | 'demo' (de dónde salen catálogo, historial y guardados).
+// disponible: true cuando, estando en modo demo, el servidor ya respondió y se puede volver a modo en vivo.
+export const conexion = { modo: 'pendiente', bd: null, motivo: '', backend: API_URL || null, salud: null, disponible: false };
 
 const oyentes = new Set();
 let arranque = null;
@@ -57,6 +69,11 @@ async function detectarModo() {
         conexion.modo = 'vivo';
         conexion.motivo = '';
         conexion.salud = salud;
+        conexion.bd = salud.mysql === false ? 'demo' : 'mysql';
+        if (conexion.bd === 'demo') {
+            await cargarDemo();
+            console.info('[Observatorio] Servidor en vivo sin base de datos: catálogo y guardados con datos precargados');
+        }
         emitir();
     } catch (e) {
         const motivo = e.name === 'AbortError'
@@ -66,18 +83,37 @@ async function detectarModo() {
     }
 }
 
+async function cargarDemo() {
+    if (!demo) demo = await (await fetch('./data/demo.json')).json();
+}
+
 async function activarDemo(motivo) {
-    if (!demo) {
-        const res = await fetch('./data/demo.json');
-        demo = await res.json();
-    }
+    await cargarDemo();
     const yaEstaba = conexion.modo === 'demo';
     conexion.modo = 'demo';
+    conexion.bd = 'demo';
     conexion.motivo = motivo;
     if (!yaEstaba) {
         console.info(`[Observatorio] Modo demo: ${motivo}`);
         emitir();
+        if (API_URL && !new URLSearchParams(location.search).has('demo')) vigilarServidor();
     }
+}
+
+/** Sigue probando /health en segundo plano (el servidor gratuito puede estar despertando). */
+function vigilarServidor() {
+    let intentos = 0;
+    const id = setInterval(async () => {
+        intentos++;
+        if (await reintentarConexion()) {
+            clearInterval(id);
+            conexion.disponible = true;
+            console.info('[Observatorio] El servidor ya responde: se puede volver a modo en vivo');
+            emitir();
+        } else if (intentos >= REINTENTOS_FONDO.maximo) {
+            clearInterval(id);
+        }
+    }, REINTENTOS_FONDO.intervaloMs);
 }
 
 /** Vuelve a probar el backend. Devuelve true si ya responde. */
@@ -114,12 +150,22 @@ async function leerRespuesta(res) {
 /** Error de red/CORS (el backend no responde), no un error HTTP de la API. */
 const esErrorDeRed = (e) => e instanceof TypeError || e.name === 'AbortError';
 
+/** La ruta se atiende con datos precargados: modo demo, o servidor en vivo sin base de datos. */
+const usarDemo = (ruta) => conexion.modo === 'demo' || (conexion.bd === 'demo' && RUTAS_BD.test(ruta));
+
 export async function apiGet(ruta, params = {}) {
     await iniciarConexion();
-    if (conexion.modo === 'demo') return demoGet(ruta, params);
+    if (usarDemo(ruta)) return demoGet(ruta, params);
     try {
         return await leerRespuesta(await fetch(urlApi(ruta, params)));
     } catch (e) {
+        // La base de datos dejó de responder (HTTP 500) en una ruta que la necesita: datos precargados
+        if (RUTAS_BD.test(ruta) && /MySQL/i.test(e.message)) {
+            await cargarDemo();
+            conexion.bd = 'demo';
+            emitir();
+            return demoGet(ruta, params);
+        }
         if (!esErrorDeRed(e)) throw e;
         await activarDemo('El backend dejó de responder');
         return demoGet(ruta, params);
@@ -128,7 +174,7 @@ export async function apiGet(ruta, params = {}) {
 
 export async function apiPost(ruta, cuerpo) {
     await iniciarConexion();
-    if (conexion.modo === 'demo') return demoPost(ruta, cuerpo);
+    if (usarDemo(ruta)) return demoPost(ruta, cuerpo);
     try {
         return await leerRespuesta(await fetch(urlApi(ruta), {
             method: 'POST',

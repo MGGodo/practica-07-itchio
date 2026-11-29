@@ -12,3 +12,7 @@ node_modules/
 dist/
 release/
 *.local
+
+# Certificado CA de la base de datos en la nube (no se versiona)
+ca.pem
+*.pem

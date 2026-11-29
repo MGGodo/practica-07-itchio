@@ -20,12 +20,25 @@ Se eligió así por tres razones:
    ```bash
    npm run sql:hosting
    ```
-4. Impórtalo con el cliente de XAMPP (cambia los valores):
+4. Impórtalo con el script de PHP, que usa la misma conexión PDO que el backend (cambia los valores):
    ```bash
-   C:/xampp/mysql/bin/mysql.exe --host=HOST --port=PUERTO -u avnadmin -p --ssl-ca=ca.pem defaultdb < release/instalar_hosting.sql
+   C:/xampp/php/php.exe scripts/importar-bd.php --host=HOST --port=PUERTO --user=avnadmin --pass=CLAVE --db=defaultdb --ca=ca.pem
    ```
+   Al terminar muestra las filas de cada tabla: 5 especies, 35 umbrales, 10 ubicaciones, 3 simulaciones y 10 análisis. Se recomienda este método porque el cliente `mysql` de XAMPP es MariaDB y suele fallar contra MySQL 8 en la nube con el error `caching_sha2_password`. También puedes importar `release/instalar_hosting.sql` con DBeaver, HeidiSQL o MySQL Workbench.
 
-Con **TiDB Cloud Serverless** el proceso es igual, pero en lugar del certificado se usa `DB_SSL_CA=sistema`, porque TiDB usa certificados públicos.
+### 1-bis. Alternativa: TiDB Cloud (compatible con MySQL)
+
+1. Crea una cuenta en tidbcloud.com y un clúster **Starter** (gratuito). Elige la región AWS más cercana.
+2. En el clúster entra a **SQL Editor** y ejecuta `CREATE DATABASE observatorio;`.
+3. En **Connect** elige *Connect with: General*, genera la contraseña y anota `HOST`, `PORT` (4000), `USERNAME` (con el formato `xxxxxxxx.root`) y la contraseña. Descarga el **CA cert** (`isrgrootx1.pem`).
+4. Genera el SQL e impórtalo:
+   ```bash
+   npm run sql:hosting
+   ```
+   ```bash
+   C:/xampp/php/php.exe scripts/importar-bd.php --host=HOST --port=4000 --user=USUARIO --pass=CLAVE --db=observatorio --ca=isrgrootx1.pem
+   ```
+5. En Koyeb usa `DB_NAME=observatorio`, `DB_PORT=4000` y `DB_SSL_CA=sistema`. TiDB usa un certificado público (Let's Encrypt), que ya viene en la imagen de Docker.
 
 ### 2. Servicio web (Koyeb)
 

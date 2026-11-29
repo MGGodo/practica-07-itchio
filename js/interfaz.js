@@ -10,13 +10,13 @@ const $ = (id) => document.getElementById(id);
 
 export function iniciarInterfaz() {
     // Banner de modo demo
-    alCambiarConexion(({ modo, motivo }) => {
+    alCambiarConexion(({ modo, motivo, disponible }) => {
         $('banner-demo').classList.toggle('hidden', modo !== 'demo');
-        $('banner-demo-motivo').textContent = motivo ? `(${motivo})` : '';
+        $('banner-demo-motivo').textContent = disponible ? '(El servidor ya respondió)' : (motivo ? `(${motivo})` : '');
         document.body.classList.toggle('con-banner', modo === 'demo');
-        if (modo === 'demo') {
-            ['geo-db-status', 'db-status'].forEach(id => { $(id).textContent = 'Modo demo'; $(id).className = 'badge badge-warn'; });
-        }
+        const btn = $('btn-reintentar-backend');
+        btn.textContent = disponible ? 'Cambiar a modo en vivo' : 'Reintentar conexión';
+        btn.classList.toggle('btn-primary', !!disponible);
     });
     $('btn-reintentar-backend').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
