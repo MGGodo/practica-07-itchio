@@ -22,7 +22,10 @@ const CIELO = {
 // Parcela experimental (las 6 plantas están en x ∈ [-8.5, 8.5], z = ±4.8) y su cerca
 const PARCELA = { ancho: 27, fondo: 20 };
 const CERCA = { x: 15, z: 12, puerta: 2.2 };
-const FABRICA = { x: -42, z: -66, rot: 0.42 };
+const FABRICA = { x: -105, z: -180, rot: 0.42 };
+// Escala del ambiente respecto a las plantas de la parcela: un agave adulto mide ~4 unidades (~1.8 m),
+// así que árboles (6-9 m), fábrica y piedras se agrandan para que las piñas no se vean gigantes.
+const ESCALA = 2.3;
 
 /** Generador pseudoaleatorio con semilla (mulberry32): mismo paisaje en cada carga. */
 function aleatorio(semilla) {
@@ -98,9 +101,10 @@ export function crearEscenarioCampo(scene) {
     scene.add(parcela);
 
     // Camino de terracería de la puerta trasera de la cerca a la fábrica
-    const camino = { ax: 0, az: -CERCA.z, bx: FABRICA.x + 6, bz: FABRICA.z + 8 };
+    // Termina frente al portón de la fábrica (portón local (-2, 7) escalado y girado)
+    const camino = { ax: 0, az: -CERCA.z, bx: FABRICA.x + 2.4, bz: FABRICA.z + 16.6 };
     const largo = Math.hypot(camino.bx - camino.ax, camino.bz - camino.az);
-    const tira = new THREE.Mesh(new THREE.PlaneGeometry(3.4, largo), new THREE.MeshLambertMaterial({ color: 0xb8a37a }));
+    const tira = new THREE.Mesh(new THREE.PlaneGeometry(4.2, largo), new THREE.MeshLambertMaterial({ color: 0xb8a37a }));
     tira.rotation.x = -Math.PI / 2;
     tira.rotation.z = Math.atan2(camino.bx - camino.ax, camino.bz - camino.az);
     tira.position.set((camino.ax + camino.bx) / 2, 0.04, (camino.az + camino.bz) / 2);
@@ -109,8 +113,8 @@ export function crearEscenarioCampo(scene) {
 
     /* ---------------- Sierra al fondo ---------------- */
     const capas = [
-        { radio: [250, 290], alto: [16, 32], ancho: [70, 115], color: 0x66735f, n: 15 },
-        { radio: [380, 440], alto: [34, 62], ancho: [120, 180], color: 0x8e9cab, n: 12 }
+        { radio: [260, 300], alto: [24, 46], ancho: [80, 125], color: 0x66735f, n: 15 },
+        { radio: [390, 450], alto: [50, 88], ancho: [130, 190], color: 0x8e9cab, n: 12 }
     ];
     capas.forEach((c, idx) => {
         const piezas = [];
@@ -151,11 +155,11 @@ export function crearEscenarioCampo(scene) {
     const geoAgave = mergeGeometries(pencas);
 
     const posiciones = [];
-    for (let z = -136; z <= 30; z += 3.3) {
+    for (let z = -215; z <= 30; z += 3.3) {
         for (let x = -120; x <= 120; x += 2.7) {
             const dentroCerca = Math.abs(x) < CERCA.x + 5 && z > -CERCA.z - 5;
             const frente = z > CERCA.z + 2 && Math.abs(x) < 34;            // espacio libre frente a la cámara
-            const fabrica = Math.hypot(x - FABRICA.x, z - FABRICA.z) < 24;
+            const fabrica = Math.hypot(x - FABRICA.x, z - FABRICA.z) < 22 * ESCALA;
             const enCamino = distanciaASegmento(x, z, camino.ax, camino.az, camino.bx, camino.bz) < 3.5;
             if (dentroCerca || frente || fabrica || enCamino) continue;
             posiciones.push([x + (rnd() - 0.5) * 0.7, z + (rnd() - 0.5) * 0.5]);
@@ -208,7 +212,7 @@ export function crearEscenarioCampo(scene) {
         }
         g.position.set(x, 0, z);
         g.rotation.y = rnd() * Math.PI * 2;
-        g.scale.setScalar(escala);
+        g.scale.setScalar(escala * ESCALA);
         scene.add(g);
     }
     // Algunos árboles cerca (frente y costados), otros dispersos en el campo como en los potreros de Tequila
@@ -217,12 +221,12 @@ export function crearEscenarioCampo(scene) {
      [-24, -30, 'mezquite', 1.05], [30, -42, 'parota', 1.25], [-70, -40, 'mezquite', 1.1], [62, -70, 'parota', 1.35],
      [-28, -82, 'parota', 1.2], [8, -96, 'mezquite', 1.1], [85, -20, 'mezquite', 1.15], [-92, -10, 'parota', 1.3],
      [-58, -60, 'mezquite', 1.0], [-30, -58, 'parota', 1.1]]
-        .forEach(([x, z, t, e]) => arbol(x, z, t, e));
+        .forEach(([x, z, t, e]) => arbol(x * 1.5, z * 1.5, t, e));   // más separados: ahora son más grandes
 
     // Piedras sueltas al frente
     const piedra = mate(0x8b8578);
     for (let i = 0; i < 14; i++) {
-        const r = 0.3 + rnd() * 0.7;
+        const r = (0.3 + rnd() * 0.7) * 1.8;
         const roca = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), piedra);
         const x = (rnd() - 0.5) * 90, z = 16 + rnd() * 40;
         if (Math.abs(x) < 18 && z < 30) continue;
@@ -247,9 +251,9 @@ export function crearEscenarioCampo(scene) {
             const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
             // Puertas al frente (lado 2) y atrás (lado 0, hacia el camino)
             if ((lado === 0 || lado === 2) && Math.abs(x) < CERCA.puerta && i !== 0 && i !== n) continue;
-            const poste = new THREE.CylinderGeometry(0.09, 0.12, 1.5, 5);
+            const poste = new THREE.CylinderGeometry(0.1, 0.14, 2.1, 5);
             poste.rotateZ((rnd() - 0.5) * 0.06);
-            poste.translate(x, 0.75, z);
+            poste.translate(x, 1.05, z);
             postes.push(poste.toNonIndexed());
         }
         // Tres hilos de alambre por lado, interrumpidos en la puerta
@@ -257,7 +261,7 @@ export function crearEscenarioCampo(scene) {
             ? [[ax, Math.sign(ax) * CERCA.puerta], [Math.sign(bx) * CERCA.puerta, bx]]
             : [[az, bz]];
         tramos.forEach(([u0, u1]) => {
-            [0.5, 0.9, 1.3].forEach(y => {
+            [0.6, 1.2, 1.8].forEach(y => {
                 const largoTramo = Math.abs(u1 - u0);
                 const hilo = new THREE.BoxGeometry(lado % 2 === 0 ? largoTramo : 0.03, 0.03, lado % 2 === 0 ? 0.03 : largoTramo);
                 hilo.translate(lado % 2 === 0 ? (u0 + u1) / 2 : ax, y, lado % 2 === 0 ? az : (u0 + u1) / 2);
@@ -333,6 +337,7 @@ export function crearEscenarioCampo(scene) {
         fabrica.add(pina);
     }
 
+    fabrica.scale.setScalar(ESCALA);
     fabrica.position.set(FABRICA.x, 0, FABRICA.z);
     fabrica.rotation.y = FABRICA.rot;
     scene.add(fabrica);

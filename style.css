@@ -170,8 +170,10 @@ canvas:focus { outline: none; }
 .btn-plegar:hover { background: var(--surface-3); }
 .btn-plegar::after { content: '▾'; }
 .panel.plegado .btn-plegar::after { content: '▸'; }
-.panel.plegado > :not(.panel-header) { display: none !important; }
-.panel.plegado > .panel-header { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+/* Al plegar queda solo el encabezado; los bloques .visible-plegado (gráfica de biomasa) siguen a la vista */
+.panel.plegado > :not(.panel-header):not(.visible-plegado) { display: none !important; }
+.panel.plegado > .panel-header:not(:has(~ .visible-plegado)) { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+.panel-header h2 { margin: 0; }
 
 /* ---------- Paneles ---------- */
 .panel {
