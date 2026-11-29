@@ -12,7 +12,7 @@ En itch.io entra a **Dashboard → Create new project** y llena estos campos:
 | Campo | Valor |
 |---|---|
 | Title | **Observatorio Global de Cultivos** |
-| Project URL | `observatorio-global-cultivos` |
+| Project URL | `observatorio-global-de-cultivos` |
 | Short description or tagline | Globo 3D con datos reales de clima, suelo y biodiversidad para decidir dónde crece el agave |
 | Classification | **Tools** |
 | Kind of project | **HTML** |

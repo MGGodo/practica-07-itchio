@@ -9,7 +9,7 @@
  *   4. Respuesta 2xx → se guarda en api_cache con su TTL.
  *   5. Error de red/HTTP con copia expirada → se sirve la copia vieja (STALE, "stale-if-error").
  *
- * Si MySQL no está disponible (p. ej. un despliegue en Koyeb sin base de datos), el caché se guarda
+ * Si MySQL no está disponible (p. ej. un despliegue en Render sin base de datos), el caché se guarda
  * en archivos del directorio temporal con el mismo formato, para no repetir llamadas a las APIs.
  */
 class ApiCache {
