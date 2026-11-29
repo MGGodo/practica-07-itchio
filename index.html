@@ -3,19 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Práctica 06 - Observatorio Global de Cultivos</title>
+    <title>Observatorio Global de Cultivos</title>
+    <meta name="description" content="Globo 3D con datos reales de clima (NASA POWER, Open-Meteo), suelo (SoilGrids) y biodiversidad (GBIF) para evaluar dónde crece mejor el agave y simular su crecimiento.">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌍</text></svg>">
-    <link rel="stylesheet" href="style.css?v=6">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="./style.css">
 </head>
 <body class="modo-globo">
     <!-- LIENZOS 3D -->
@@ -28,8 +19,16 @@
         <button id="btn-modo-globo" class="activo">🌍 Observatorio Global</button>
         <button id="btn-modo-parcela">🌱 Parcela 3D (Simulación)</button>
         <button id="btn-reports" class="btn-accent">📊 Reportes</button>
-        <button class="btn-qa-open btn-dark">❓ Preguntas</button>
+        <button class="btn-qa-open btn-dark" title="Modelo agronómico y fuentes de datos">📖 Metodología</button>
+        <button id="btn-creditos" class="btn-creditos" title="Autores, herramientas y licencias">ℹ️ Créditos</button>
+        <button id="btn-pantalla-completa" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
     </nav>
+
+    <!-- BANNER DE MODO DEMO (se muestra si el backend no responde) -->
+    <div id="banner-demo" class="hidden" role="status">
+        <span>🗂️ <b>Modo demo:</b> datos precargados de 10 zonas de referencia. <small id="banner-demo-motivo"></small></span>
+        <button id="btn-reintentar-backend">🔄 Reintentar conexión</button>
+    </div>
 
     <!-- ===================== MODO GLOBO ===================== -->
     <aside id="geo-panel" class="panel solo-globo">
@@ -98,7 +97,7 @@
                 <li>🌿 <b>GBIF</b>: ocurrencias de cada especie en el radio</li>
                 <li>🗺️ <b>Nominatim/OSM</b>: nombre del lugar</li>
             </ul>
-            <p class="nota">Cada respuesta se guarda en caché MySQL para no repetir llamadas.</p>
+            <p class="nota">Cada respuesta se guarda en el caché del servidor para no repetir llamadas. Sin conexión al servidor, la app usa datos precargados (modo demo).</p>
         </div>
         <div id="geo-cargando" class="hidden"><div class="spinner"></div><p id="geo-cargando-texto"></p></div>
         <p id="geo-error" class="nota-roja hidden"></p>
@@ -431,27 +430,54 @@
     <div id="qa-modal" class="modal-overlay hidden">
         <div class="modal-card">
             <button class="btn-close" id="btn-close-qa">✖</button>
-            <h2>Preguntas — Práctica 06</h2>
+            <h2>📖 Metodología y preguntas frecuentes</h2>
             <div class="modal-scroll qa-scroll" id="qa-contenido">
                 <p>Cargando respuestas desde <code>docs/RESPUESTAS.md</code>…</p>
             </div>
         </div>
     </div>
 
-    <script>
-        // Las respuestas viven en un solo archivo Markdown (docs/RESPUESTAS.md) y se renderizan aquí
-        document.querySelectorAll('.btn-qa-open').forEach(b => b.addEventListener('click', async () => {
-            const cont = document.getElementById('qa-contenido');
-            if (cont.dataset.cargado) return;
-            try {
-                const md = await (await fetch('docs/RESPUESTAS.md')).text();
-                cont.innerHTML = window.marked ? marked.parse(md) : `<pre>${md.replace(/</g, '&lt;')}</pre>`;
-                cont.dataset.cargado = '1';
-            } catch (e) {
-                cont.innerHTML = '<p>No se pudo cargar docs/RESPUESTAS.md</p>';
-            }
-        }));
-    </script>
-    <script type="module" src="main.js?v=6"></script>
+    <div id="creditos-modal" class="modal-overlay hidden">
+        <div class="modal-card modal-creditos">
+            <button class="btn-close" id="btn-close-creditos" aria-label="Cerrar">✖</button>
+            <h2>🌍 Observatorio Global de Cultivos <small class="version">v1.0</small></h2>
+            <div class="modal-scroll qa-scroll">
+                <p class="creditos-lema">Elige un punto del planeta y descubre, con datos reales de clima, suelo y biodiversidad, si ahí puede crecer un agave… y qué le pasaría en 7 años.</p>
+
+                <h3>🧭 Cómo se usa</h3>
+                <ol>
+                    <li><b>Haz clic en el globo</b> o en una zona de referencia (pines azules) para consultar clima, suelo y registros GBIF del lugar.</li>
+                    <li>Revisa el <b>índice de idoneidad</b>, las decisiones agronómicas y el ranking de especies en el panel derecho.</li>
+                    <li><b>▶️ Simular aquí</b> abre la parcela 3D con los 7 años de clima real del sitio.</li>
+                    <li><b>Fija A y B</b> y pulsa <b>⚖️ Comparar</b> para enfrentar dos ubicaciones, o usa <b>🏆 Ranking</b>.</li>
+                </ol>
+
+                <h3>👩‍💻 Desarrollado por</h3>
+                <p><b>Chavarin &amp; Godinez</b></p>
+                <p>Proyecto realizado para la clase <b>Bioinformática y Biología Computacional Avanzados</b>, impartida por el <b>Profesor José Luis David Bonilla Carranza</b>.</p>
+
+                <h3>🛠️ Herramientas</h3>
+                <ul>
+                    <li><b>Three.js</b> (globo y parcela 3D) · <b>Chart.js</b> (gráficas) · <b>marked</b> (documentación) · <b>Vite</b> (build de producción)</li>
+                    <li><b>PHP 8 + FlightPHP</b> (API y proxy cURL con caché) · <b>MySQL / MariaDB</b> (análisis, simulaciones y caché)</li>
+                    <li>Publicado en <b>itch.io</b>; backend en un servidor propio con HTTPS.</li>
+                </ul>
+
+                <h3>📡 Fuentes de datos y licencias</h3>
+                <ul>
+                    <li><b>GBIF</b>, Global Biodiversity Information Facility (gbif.org): ocurrencias y mapas de densidad. Registros bajo CC0 / CC BY 4.0 / CC BY-NC 4.0 según cada conjunto de datos.</li>
+                    <li><b>NASA POWER</b> (power.larc.nasa.gov): clima histórico mensual. Datos obtenidos del proyecto NASA Langley Research Center POWER, financiado por el programa NASA Earth Science / Applied Science.</li>
+                    <li><b>Open-Meteo</b> (open-meteo.com): condiciones actuales y geocodificación. CC BY 4.0.</li>
+                    <li><b>SoilGrids 2.0</b>, ISRIC – World Soil Information (soilgrids.org): pH, textura y nutrientes del suelo. CC BY 4.0.</li>
+                    <li><b>Nominatim / OpenStreetMap</b>: nombres de lugares. © colaboradores de OpenStreetMap, ODbL.</li>
+                    <li>Texturas del globo: NASA Blue Marble y topografía (dominio público), vía three-globe.</li>
+                </ul>
+                <p><small>Los umbrales del modelo de crecimiento (de favorable a muerte irreversible) provienen de literatura agronómica sobre <i>Agave</i>; ver “📖 Metodología”.</small></p>
+            </div>
+            <button id="btn-comenzar" class="btn-comenzar">🚀 Comenzar</button>
+        </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
 </body>
 </html>

@@ -1,96 +1,124 @@
-# Práctica 06 - Observatorio Global de Cultivos (Geovisualización)
+# Práctica 07 - Observatorio Global de Cultivos en itch.io
 
 **Autores:** Chavarin & Godinez
-**Materia:** Bioinformática y Biología Computacional Avanzados
+**Materia:** Bioinformática y Biología Computacional Avanzados · Profesor José Luis David Bonilla Carranza
 
-## Descripción
+Publicación del Observatorio Global de Cultivos de la [Práctica 06](https://github.com/MGGodo/practica-06-geovisualizacion) como producto público: un globo 3D (Three.js) donde se consulta en cualquier punto del planeta clima (NASA POWER, Open-Meteo), suelo (SoilGrids) y biodiversidad (GBIF) reales, se calcula la idoneidad para el agave y se simulan 7 años de crecimiento.
 
-Evolución del Laboratorio Bioinformático de Cultivo (Práctica 05) a un **visor geoespacial global**. Un globo terráqueo 3D construido con Three.js permite consultar en cualquier punto del planeta **datos reales** de clima (NASA POWER, Open-Meteo), suelo (SoilGrids) y biodiversidad (GBIF), calcular la idoneidad de cada especie de agave, comparar ubicaciones A/B y lanzar la simulación de crecimiento de 7 años con el clima real del lugar.
-
-Los umbrales del simulador (desde el crecimiento favorable hasta la muerte irreversible) están fundamentados en [docs/investigacion_metricas_agave.md](docs/investigacion_metricas_agave.md).
+| | |
+|---|---|
+| Proyecto en itch.io | `https://TU-USUARIO.itch.io/observatorio-global-cultivos` *(pendiente)* |
+| Backend (hosting) | `https://TU-BACKEND/health` *(pendiente)* |
+| Build descargable | [Releases](../../releases) → `observatorio-cultivos-v1.0.0.zip` |
 
 ## Arquitectura de tres capas
 
 ```
-┌──────────────────────── Navegador ────────────────────────┐
-│ index.html + style.css                                    │
-│ js/globo.js        Globo 3D desde cero (proyección, pines,│
-│                    ocurrencias GBIF, densidad, arco A/B)  │
-│ js/observatorio.js Panel de datos reales, A/B, ranking    │
-│ js/agronomia.js    Motor: zonas cardinales, Liebig, daño, │
-│                    idoneidad, reglas geo-agronómicas      │
-│ main.js            Parcela 3D (P05) + línea del tiempo    │
-└───────────────┬───────────────────────────────────────────┘
-                │ fetch (solo a nuestro servidor)
-┌───────────────▼──────────── PHP (FlightPHP) ──────────────┐
-│ api/index.php          Rutas REST                         │
-│ api/lib/HttpCliente.php  cURL + curl_multi + caché MySQL  │
-│ api/lib/GeoServicios.php Normalización por proveedor      │
-│ api/config.php         Credenciales y TTL (no versionado) │
-└───────┬───────────────────────────────┬───────────────────┘
-        │ PDO                           │ cURL (HTTPS)
-┌───────▼──────── MySQL ────────┐  ┌────▼── APIs públicas ──────────────┐
-│ especies, umbrales_ambientales│  │ NASA POWER · Open-Meteo · SoilGrids │
-│ ubicaciones, analisis_geo     │  │ GBIF (occurrence, species, maps)    │
-│ simulaciones, mediciones      │  │ Nominatim (geocodificación inversa) │
-│ decisiones, api_cache         │  └─────────────────────────────────────┘
-└───────────────────────────────┘
+┌─────────── itch.io (iframe, HTTPS) ───────────┐
+│ Build estático de Vite (index.html en la raíz)│
+│ Three.js · Chart.js · motor agronómico en JS  │
+│ data/demo.json  ← capa de respaldo (demo)     │
+└──────────────┬────────────────────────────────┘
+               │ fetch HTTPS + CORS (VITE_API_URL)
+┌──────────────▼─────── Backend propio ─────────┐      ┌─ APIs públicas ─┐
+│ FlightPHP (Docker en Koyeb / Render, o        │ cURL │ NASA POWER      │
+│ hosting compartido) · CORS · /health          ├─────►│ Open-Meteo      │
+│ Proxy cURL en paralelo (curl_multi)           │      │ SoilGrids       │
+│ Caché MySQL (o archivos si no hay BD)         │      │ GBIF · Nominatim│
+└───────────────────────────────────────────────┘      └─────────────────┘
 ```
 
-## Endpoints de la API
+1. **Cliente (itch.io):** HTML/JS/CSS estáticos. No contiene ninguna API key: solo conoce la URL del backend.
+2. **Servidor:** la API FlightPHP de la P06 con CORS limitado a los dominios de itch.io (`*.itch.zone`, `*.hwcdn.net`) y el endpoint `/health`.
+3. **Respaldo (modo demo):** datos reales de 10 zonas de referencia en `public/data/demo.json`. Si `/health` falla o tarda más de 4 s, la app cambia sola a modo demo y lo indica con un banner.
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/geo/clima?lat&lon` | NASA POWER: 7 años (temperatura, mínima/máxima absolutas, lluvia, radiación, HR, ET₀) |
-| GET | `/geo/actual?lat&lon` | Open-Meteo: condiciones actuales, humedad del suelo, pronóstico de 7 días |
-| GET | `/geo/suelo?lat&lon` | SoilGrids: pH, textura, COS, N, CIC (0-30 cm), con respaldo de celda vecina |
-| GET | `/geo/biodiversidad?lat&lon&radio` | GBIF: ocurrencias de cada especie del catálogo en el radio |
-| GET | `/geo/lugar?lat&lon` | Geocodificación inversa (Nominatim) |
-| GET | `/geo/buscar?q` | Búsqueda de lugares (Open-Meteo Geocoding) |
-| GET | `/geo/punto?lat&lon&radio` | **Todo lo anterior en paralelo** (`curl_multi`) |
-| GET | `/geo/ocurrencias?especie_id&limite` | Puntos GBIF para el globo y top de países |
-| GET | `/geo/mapa-densidad?especie_id&x` | Tile PNG de densidad GBIF (EPSG:4326) |
-| GET / POST | `/geo/analisis` | Historial y guardado de análisis geoespaciales |
-| GET | `/geo/ubicaciones` | Ubicaciones de referencia y guardadas |
-| GET | `/geo/cache` | Estadísticas del caché por fuente |
-| GET | `/especies` | Catálogo con umbrales ambientales |
-| GET / POST | `/simulaciones`, `/simulaciones/@id` | Corridas (con análisis geo vinculado) |
-| GET | `/reportes` | Top 5, eficiencia, mejores sitios |
+## Estructura
 
-Con Apache (incluido `api/.htaccess`) funcionan rutas limpias:
-
-```bash
-curl "http://localhost/git/practica-06-geovisualizacion/api/geo/clima?lat=20.88&lon=-103.84"
+```
+index.html, main.js, style.css   Frontend (entrada de Vite)
+js/                              Globo, observatorio, motor agronómico, cliente API + modo demo, interfaz
+assets/texturas/                 Texturas del globo en WebP
+public/data/                     demo.json y capas de densidad GBIF (se copian tal cual al build)
+api/                             Backend FlightPHP (se despliega aparte)
+  lib/Cors.php                   Configuración de CORS
+database/                        schema.sql y seed.sql
+scripts/                         generar-demo, empaquetar (zip para itch.io), sql-hosting
+Dockerfile                       Imagen del backend para Koyeb / Render
+.github/workflows/               Publicación automática con butler
+docs/                            Despliegue, página de itch.io, respuestas
 ```
 
-Sin mod_rewrite: `api/index.php?route=/geo/clima&lat=20.88&lon=-103.84`.
+## Desarrollo local
 
-## Cómo ejecutar en XAMPP
+Requisitos: Node 18+, XAMPP (Apache + MySQL, PHP 8).
 
-1. Iniciar **Apache** y **MySQL** en el panel de XAMPP. PHP necesita la extensión `curl` (activa por defecto en XAMPP).
-2. Importar `database/schema.sql` y luego `database/seed.sql` desde phpMyAdmin, o por consola:
+1. Importa la base de datos:
    ```bash
    mysql -u root --default-character-set=utf8mb4 < database/schema.sql
    ```
    ```bash
    mysql -u root --default-character-set=utf8mb4 < database/seed.sql
    ```
-3. (Opcional) Copiar `api/config.example.php` a `api/config.php` para cambiar credenciales, el contacto del User-Agent o los TTL del caché.
-4. Colocar la carpeta `practica-06-geovisualizacion` en `xampp/htdocs/git/` y abrir `http://localhost/git/practica-06-geovisualizacion/`.
+2. Con Apache encendido, el backend responde en `http://localhost/git/practica-07-itchio/api/health` (valor de `.env.development`).
+3. Instala dependencias y levanta Vite:
+   ```bash
+   npm install
+   ```
+   ```bash
+   npm run dev
+   ```
+4. Abre `http://localhost:5173`. Agrega `?demo=1` a la URL para forzar el modo demo.
 
-Se requiere conexión a internet: las APIs se consultan en vivo la primera vez y después salen del caché MySQL.
+## Build de producción y zip para itch.io
 
-## Uso rápido
+1. Escribe la URL HTTPS del backend en `.env.production` (`VITE_API_URL=https://...`, sin barra final). Si se deja vacía, el build funciona solo en modo demo.
+2. Genera el build y el zip:
+   ```bash
+   npm run release
+   ```
+   Crea `release/observatorio-cultivos-v1.0.0.zip` con `index.html` en la raíz. El script valida los límites de itch.io (1,000 archivos, 500 MB), que no haya rutas absolutas y que no haya API keys en el build.
+3. Para revisar el build localmente:
+   ```bash
+   npm run preview
+   ```
 
-1. **Globo:** clic en cualquier punto, en una zona de referencia o búsqueda por nombre.
-2. **Panel de datos reales:** idoneidad desglosada, decisiones geo-agronómicas, ranking de especies en el punto, clima, suelo y GBIF.
-3. **▶️ Simular aquí:** abre la parcela 3D con la línea del tiempo rellenada con los 7 años reales (2019-2025).
-4. **Fijar como A / B → ⚖️ Comparar**, o usar el ejemplo 🇬🇹 vs 🇪🇸 (Jutiapa vs Córdoba).
-5. **🏆 Ranking:** especie × ubicación con datos reales.
-6. **💾 Guardar:** el análisis (y la simulación vinculada) quedan en MySQL.
+Optimizaciones del build: `base: './'` (rutas relativas), minificación, Three.js en un chunk aparte, texturas convertidas de JPG/PNG a WebP (1.8 MB → 235 KB) y dependencias empaquetadas en lugar de CDNs. Antes: 15 archivos y 3.4 MB (7 de ellos desde CDNs). Después: 7 archivos de la app y 1.1 MB (≈ 0.5 MB con gzip), más 250 KB de datos demo.
+
+## Despliegue
+
+- **Backend:** [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) (Koyeb + MySQL en la nube, o InfinityFree), variables de entorno y la prueba de `/health`.
+- **itch.io:** [docs/ITCHIO.md](docs/ITCHIO.md) (configuración de la página, textos, etiquetas, capturas y devlog).
+- **Automatizado:** al crear un tag `v*`, [publicar-itchio.yml](.github/workflows/publicar-itchio.yml) compila, sube a itch.io con butler y adjunta el zip al Release.
+
+### Configuración de CORS del backend
+
+[`api/lib/Cors.php`](api/lib/Cors.php) refleja el `Origin` solo si está en la lista blanca (`CORS_ORIGINS` o el valor por defecto de [`api/config.example.php`](api/config.example.php)) y responde el preflight `OPTIONS` con `204`:
+
+```
+Access-Control-Allow-Origin: https://html-classic.itch.zone
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Max-Age: 86400
+Vary: Origin
+```
+
+## Regenerar los datos del modo demo
+
+Con el backend local funcionando (por ejemplo `php -S 127.0.0.1:8765 index.php` dentro de `api/`):
+
+```bash
+npm run demo
+```
 
 ## Documentación
 
-- [docs/investigacion_metricas_agave.md](docs/investigacion_metricas_agave.md): métricas ambientales, zonas de favorable a letal, modelo de daño y recuperación, y referencias.
-- [docs/RESPUESTAS.md](docs/RESPUESTAS.md): respuestas a las preguntas de la práctica (también en el botón "❓ Preguntas" de la app).
-- [docs/VERIFICACION_APIS.md](docs/VERIFICACION_APIS.md): origen de las ubicaciones por defecto y de cada dato de la página, con las URLs para comparar nuestra API contra la API original.
+- [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md): hosting del backend y prueba obligatoria de `/health`.
+- [docs/ITCHIO.md](docs/ITCHIO.md): página del proyecto, materiales de difusión y devlog.
+- [docs/RESPUESTAS_P07.md](docs/RESPUESTAS_P07.md): respuestas a las preguntas de la Práctica 07.
+- [docs/investigacion_metricas_agave.md](docs/investigacion_metricas_agave.md): modelo agronómico (de la P06).
+- [docs/RESPUESTAS.md](docs/RESPUESTAS.md) y [docs/VERIFICACION_APIS.md](docs/VERIFICACION_APIS.md): respuestas y verificación de APIs de la P06.
+
+## Créditos y licencias de datos
+
+GBIF (CC0 / CC BY / CC BY-NC según conjunto de datos) · NASA POWER (NASA Langley Research Center) · Open-Meteo (CC BY 4.0) · SoilGrids, ISRIC (CC BY 4.0) · Nominatim / OpenStreetMap (ODbL) · Texturas NASA Blue Marble (dominio público).
+Herramientas: Three.js, Chart.js, marked, Vite, PHP + FlightPHP, MySQL.

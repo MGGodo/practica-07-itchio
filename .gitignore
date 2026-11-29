@@ -6,3 +6,9 @@ api/vendor/
 
 .DS_Store
 Thumbs.db
+
+# Build y paquetes
+node_modules/
+dist/
+release/
+*.local

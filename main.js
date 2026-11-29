@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import Chart from 'chart.js/auto';
 import * as AG from './js/agronomia.js';
-import { apiGet, apiPost } from './js/api.js';
+import { apiGet, apiPost, conexion } from './js/api.js';
 import { iniciarObservatorio } from './js/observatorio.js';
+import { iniciarInterfaz } from './js/interfaz.js';
 
 // Catálogo de respaldo (si MySQL no responde). Los óptimos son el centro de la zona óptima de js/agronomia.js
 let catalogoEspecies = [
@@ -598,11 +600,12 @@ async function cargarCatalogoEspecies() {
                 luz_optima: +e.luz_optima, agua_optima: +e.agua_optima, temp_optima: +e.temp_optima,
                 nutrientes_optimos: +e.nutrientes_optimos, ph_optimo: +e.ph_optimo, co2_optimo: +e.co2_optimo
             }));
-            statusBadge.innerText = 'MySQL Conectado';
-            statusBadge.className = 'badge badge-ok';
+            const enVivo = conexion.modo === 'vivo';
+            statusBadge.innerText = enVivo ? (conexion.salud?.mysql ? 'En vivo · MySQL' : 'En vivo') : 'Modo demo';
+            statusBadge.className = enVivo ? 'badge badge-ok' : 'badge badge-warn';
         }
     } catch (err) {
-        statusBadge.innerText = 'Modo Local (sin MySQL)';
+        statusBadge.innerText = 'Sin catálogo remoto';
         statusBadge.className = 'badge badge-warn';
     }
     $('geo-db-status').innerText = statusBadge.innerText;
@@ -682,11 +685,13 @@ async function guardarSimulacionEnMySQL() {
 
     try {
         const data = await apiPost('/simulaciones', payload);
-        alert(`✅ Simulación guardada en MySQL con ID #${data.id}${data.analisis_id ? ` (análisis geoespacial #${data.analisis_id})` : ''}`);
+        alert(data.modo_demo
+            ? '✅ Simulación guardada en este navegador (modo demo: el backend no está disponible).'
+            : `✅ Simulación guardada en MySQL con ID #${data.id}${data.analisis_id ? ` (análisis geoespacial #${data.analisis_id})` : ''}`);
         $('save-modal').classList.add('hidden');
         observatorio.refrescarGuardados();
     } catch (err) {
-        alert(`⚠️ Error al guardar en MySQL: ${err.message}`);
+        alert(`⚠️ Error al guardar: ${err.message}`);
     }
 }
 
@@ -716,7 +721,7 @@ async function abrirModalReportes() {
             <td><button class="btn-load-sim" data-id="${s.id}" style="padding:4px 8px;">🔄 Cargar</button></td></tr>`).join('');
         document.querySelectorAll('.btn-load-sim').forEach(btn => btn.addEventListener('click', () => cargarSimulacionHistorica(btn.dataset.id)));
     } catch (err) {
-        $('report-kpis').innerHTML = `<p style="color:#f39c12">Verifica que Apache y MySQL estén activos en XAMPP (${err.message}).</p>`;
+        $('report-kpis').innerHTML = `<p style="color:#f39c12">No se pudieron cargar los reportes (${err.message}).</p>`;
     }
 }
 
@@ -1141,5 +1146,6 @@ function animate() {
 }
 
 cambiarModo('globo');
+iniciarInterfaz();
 cargarCatalogoEspecies();
 animate();

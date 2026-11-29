@@ -1,0 +1,26 @@
+{
+  "name": "observatorio-global-cultivos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Observatorio Global de Cultivos: globo 3D con datos reales de clima, suelo y biodiversidad para simular el crecimiento del agave. Publicado en itch.io.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "demo": "node scripts/generar-demo.mjs",
+    "zip": "node scripts/empaquetar.mjs",
+    "release": "vite build && node scripts/empaquetar.mjs",
+    "sql:hosting": "node scripts/sql-hosting.mjs"
+  },
+  "dependencies": {
+    "chart.js": "4.4.1",
+    "marked": "12.0.2",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "archiver": "7.0.1",
+    "sharp": "0.33.5",
+    "vite": "5.4.11"
+  }
+}

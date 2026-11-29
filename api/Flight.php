@@ -42,7 +42,7 @@ class Flight {
     public static function start() {
         $method = $_SERVER['REQUEST_METHOD'];
         if ($method === 'OPTIONS') {
-            http_response_code(200);
+            http_response_code(204);
             exit;
         }
 
@@ -54,8 +54,11 @@ class Flight {
             $uri = $_SERVER['PATH_INFO'];
         } else {
             $reqUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-            $scriptDir = dirname($_SERVER['SCRIPT_NAME']);
-            $uri = '/' . ltrim(str_replace([$scriptDir, '/index.php'], '', $reqUri), '/');
+            $scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+            // Solo se quita el prefijo del directorio (en la raíz del dominio es '', no '/', o se borrarían todas las barras)
+            if ($scriptDir !== '' && strpos($reqUri, $scriptDir) === 0) $reqUri = substr($reqUri, strlen($scriptDir));
+            if (strpos($reqUri, '/index.php') === 0) $reqUri = substr($reqUri, strlen('/index.php'));
+            $uri = '/' . ltrim($reqUri, '/');
         }
 
         foreach (self::$routes as $r) {
