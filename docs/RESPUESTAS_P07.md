@@ -16,25 +16,13 @@
 **No se pudieron subir** el backend PHP (FlightPHP), el proxy cURL hacia las APIs ni la base MySQL (caché de APIs, análisis y simulaciones guardadas). itch.io solo sirve archivos estáticos desde un CDN dentro de un iframe: no ejecuta PHP, no tiene base de datos y no permite guardar secretos. Además, las APIs externas se consultan desde el servidor para centralizar el caché, respetar los límites de uso (SoilGrids permite 5 consultas por minuto) y no exponer credenciales. Por eso el backend vive en un hosting propio con HTTPS.
 
 ## 2. ¿Qué hosting gratuito se eligió para el backend y por qué? ¿Qué limitaciones aparecieron?
-
-**Completar con lo que se haya usado.** Propuesta preparada en el repositorio: **Koyeb** con el `Dockerfile` del proyecto, más **MySQL en Aiven** (o TiDB Cloud). Se eligió por estas razones:
-
-- Despliega directo desde GitHub y redespliega en cada push.
-- Usa PHP 8.2 oficial con cURL y HTTPS automático.
-- **No tiene la página anti-bots de InfinityFree**, que exige una cookie generada con JavaScript y rompe los `fetch` desde el iframe de itch.io.
-
-Limitaciones esperadas:
-
-- Koyeb no incluye MySQL, por eso la base va en otro servicio, y esos servicios exigen TLS (soportado con `DB_SSL_CA`).
-- La instancia gratuita es pequeña (0.1 vCPU, 512 MB), así que la primera consulta de un punto nuevo tarda lo que tarden las APIs externas.
-- Si la base de datos falla, el proxy usa caché en archivos y el frontend cae a modo demo.
-- En Render el servidor gratuito se duerme y tarda 30–60 s en despertar: la primera visita entraría en modo demo.
+Por qué se eligió: soporta Docker con PHP 8.2 y cURL de forma gratuita sin tarjeta de crédito, da HTTPS automático, redespliega en cada push a main y no tiene la página anti-bots de InfinityFree (y Koyeb ahora exige tarjeta).   Limitaciones reales encontradas:La instancia gratuita se suspende por inactividad y tarda 50 segundos o más en despertar en la primera petición, por lo que la primera visita entra automáticamente en modo demo (timeout de 4 s) y el botón "Reintentar conexión" recupera el modo en vivo.   Render no incluye MySQL gratuito; especifica aquí exactamente qué dejaste activo al revisar /health: si conectaste una base externa (por ejemplo TiDB Cloud con DB_SSL_CA=sistema y "mysql": true) o si el backend opera con caché en archivos ("mysql": false). 
 
 ## 3. Flujo completo
 
 1. **Navegador:** el usuario abre la página del proyecto en itch.io.
 2. **Iframe de itch.io:** la app se carga desde `https://html-classic.itch.zone/...` (HTTPS). Al arrancar hace `fetch(VITE_API_URL + '/health')` con un límite de 4 s.
-3. **Backend con HTTPS:** el usuario hace clic en el globo y la app pide `GET https://backend/geo/punto?lat=20.88&lon=-103.84&radio=100`. Como el origen es distinto, el navegador manda el encabezado `Origin`. `Cors.php` lo compara con la lista blanca y responde con `Access-Control-Allow-Origin` (en peticiones POST con JSON, primero resuelve el preflight `OPTIONS` con 204).
+3. **Backend con HTTPS:** el usuario hace clic en el globo y la app pide `GET https://practica-07-itchio.onrender.com/geo/punto`. Como el origen es distinto, el navegador manda el encabezado `Origin`. `Cors.php` lo compara con la lista blanca y responde con `Access-Control-Allow-Origin` (en peticiones POST con JSON, primero resuelve el preflight `OPTIONS` con 204).
 4. **Proxy cURL:** `HttpCliente::multi` arma las URLs de NASA POWER, Open-Meteo, SoilGrids, GBIF (una por especie) y Nominatim.
 5. **Caché MySQL:** para cada URL calcula `sha1(fuente|url)` y busca en `api_cache`. Si hay una copia vigente (HIT), no toca la red.
 6. **API externa:** las que faltan se piden **en paralelo** con `curl_multi`. Las respuestas 2xx se guardan en `api_cache` con su TTL (NASA 30 días, Open-Meteo 1 h, SoilGrids 180 días, GBIF 7 días). Si una API falla y hay una copia vieja, se sirve esa (STALE).
@@ -101,12 +89,12 @@ Así, en modo demo se pueden probar todos los casos: idoneidad alta, media y nul
 | | Antes (P06) | Después (P07, Vite) |
 |---|---|---|
 | Archivos que descarga la app | 15 (8 locales + 7 de CDNs) | 7 (`index.html`, 1 CSS, 3 JS, 2 WebP) |
-| Tamaño | 3,510 KB | 1,102 KB (≈ 500 KB con gzip) |
-| Texturas del globo | JPG 1,428 KB + PNG 369 KB (unpkg) | WebP 217 KB + 13 KB (incluidas en el build) |
-| Three.js | `three.module.js` sin minificar, 1,243 KB | chunk minificado de 472 KB (≈ 120 KB con gzip), solo con lo que se usa |
+| Tamaño | 3,510 KB | 1,167 KB (≈ 500 KB con gzip) |
+| Texturas del globo | JPG 1,428 KB + PNG 369 KB (unpkg) | WebP 222 KB + 13.5 KB (tierra.webp 222.01 KB y relieve.webp 13.52 KB). |
+| Three.js | `three.module.js` sin minificar, 1,243 KB | chunk minificado de 508.19 KB (130.66 KB con gzip), solo con lo que se usa |
 | Dependencias | CDNs de terceros (unpkg, jsDelivr) | todo en el build: funciona aunque un CDN falle y no hay mixed content |
 | Datos demo | — | +250 KB (11 archivos), solo se descargan en modo demo |
-| **zip para itch.io** | — | **18 archivos, 538 KB** |
+| **zip para itch.io** | — | **18 archivos, 1,384 KB sin comprimir y 550 KB comprimidos.** |
 
 Técnicas aplicadas:
 
@@ -174,10 +162,10 @@ Ya está preparado en [`.github/workflows/publicar-itchio.yml`](../.github/workf
 
 1. Se crea un tag de versión: `git tag v1.1.0 && git push --tags`.
 2. GitHub Actions instala Node y ejecuta `npm ci` y `npm run release`. Este paso compila con `VITE_API_URL` (variable del repositorio), valida el zip y busca API keys.
-3. Descarga **butler** y ejecuta `butler push dist usuario/observatorio-global-cultivos:html5 --userversion 1.1.0`. La clave `BUTLER_API_KEY` es un *secret* del repositorio y nunca aparece en el código.
+3. Descarga **butler** y ejecuta `butler push dist chavarin69/observatorio-global-cultivos:html5 --userversion 1.1.0`. La clave `BUTLER_API_KEY` es un *secret* del repositorio y nunca aparece en el código.
 4. Adjunta el zip al Release de GitHub.
 
-butler solo sube los archivos que cambiaron (parches binarios), e itch.io actualiza el juego sin borrar la página, las estadísticas ni los comentarios. Después se publica un devlog con los cambios. El backend se actualiza solo: Koyeb redespliega el Dockerfile en cada push a `main`.
+butler solo sube los archivos que cambiaron (parches binarios), e itch.io actualiza el juego sin borrar la página, las estadísticas ni los comentarios. Después se publica un devlog con los cambios. El backend se actualiza solo: Render redespliega el Dockerfile en cada push a main.
 
 ## 12. Ventajas y desventajas de itch.io frente a GitHub Pages, Netlify o un hosting propio
 
