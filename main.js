@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import Chart from 'chart.js/auto';
 import * as AG from './js/agronomia.js';
-import { apiGet, apiPost, conexion } from './js/api.js';
+import { apiGet, apiPost, conexion, alCambiarConexion } from './js/api.js';
 import { iniciarObservatorio } from './js/observatorio.js';
 import { iniciarInterfaz } from './js/interfaz.js';
 import { crearEscenarioCampo } from './js/escenario.js';
@@ -550,6 +550,23 @@ function evaluarMotorDecisiones(tickDia) {
  *  CATÁLOGO Y PERSISTENCIA
  * ===================================================================== */
 
+const AYUDA_INSIGNIA = {
+    vivo: 'Servidor en línea con base de datos MySQL: todos los datos y guardados son en vivo.',
+    sinBd: 'El servidor está en línea pero sin base de datos: clima, suelo y GBIF son en vivo; catálogo, historial y guardados usan datos precargados (lo guardado se queda en este navegador).',
+    demo: 'Sin conexión con el servidor: se usan datos reales precargados de 10 zonas de referencia.'
+};
+
+/** Insignia de estado en ambos paneles: En vivo · MySQL / Modo demo. */
+function actualizarInsigniaConexion() {
+    const tipo = conexion.modo !== 'vivo' ? 'demo' : (conexion.bd === 'mysql' ? 'vivo' : 'sinBd');
+    ['db-status', 'geo-db-status'].forEach(id => {
+        $(id).innerText = tipo === 'vivo' ? 'En vivo · MySQL' : 'Modo demo';
+        $(id).className = tipo === 'vivo' ? 'badge badge-ok' : 'badge badge-warn';
+        $(id).title = AYUDA_INSIGNIA[tipo];
+    });
+}
+alCambiarConexion(() => actualizarInsigniaConexion());
+
 async function cargarCatalogoEspecies() {
     const statusBadge = $('db-status');
     try {
@@ -562,16 +579,11 @@ async function cargarCatalogoEspecies() {
                 luz_optima: +e.luz_optima, agua_optima: +e.agua_optima, temp_optima: +e.temp_optima,
                 nutrientes_optimos: +e.nutrientes_optimos, ph_optimo: +e.ph_optimo, co2_optimo: +e.co2_optimo
             }));
-            const enVivo = conexion.modo === 'vivo';
-            statusBadge.innerText = enVivo ? (conexion.salud?.mysql ? 'En vivo · MySQL' : 'En vivo') : 'Modo demo';
-            statusBadge.className = enVivo ? 'badge badge-ok' : 'badge badge-warn';
         }
     } catch (err) {
-        statusBadge.innerText = 'Sin catálogo remoto';
-        statusBadge.className = 'badge badge-warn';
+        console.warn('[Observatorio] Catálogo no disponible, se usa el de respaldo:', err.message);
     }
-    $('geo-db-status').innerText = statusBadge.innerText;
-    $('geo-db-status').className = statusBadge.className;
+    actualizarInsigniaConexion();
 
     const opcionesHTML = catalogoEspecies.map(e => `<option value="${e.id}">${e.nombre_comun} (${e.nombre_cientifico})</option>`).join('');
     $('species-select').innerHTML = opcionesHTML;
