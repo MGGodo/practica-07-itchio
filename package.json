@@ -11,7 +11,8 @@
     "demo": "node scripts/generar-demo.mjs",
     "zip": "node scripts/empaquetar.mjs",
     "release": "vite build && node scripts/empaquetar.mjs",
-    "sql:hosting": "node scripts/sql-hosting.mjs"
+    "sql:hosting": "node scripts/sql-hosting.mjs",
+    "pdf": "node scripts/generar-pdf-respuestas.mjs"
   },
   "dependencies": {
     "chart.js": "4.4.1",

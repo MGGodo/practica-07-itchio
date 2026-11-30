@@ -1,7 +1,5 @@
 # Respuestas - Práctica 07 (Publicación en itch.io)
 
-> Las respuestas marcadas con **Completar** dependen del hosting que se use al final o de las pruebas con personas, y hay que llenarlas después de publicar.
-
 ## 1. ¿Qué partes del proyecto se pudieron subir a itch.io y cuáles no? ¿Por qué?
 
 **Se subieron** todos los archivos estáticos del cliente, empaquetados por Vite en un zip con `index.html` en la raíz:
@@ -16,7 +14,28 @@
 **No se pudieron subir** el backend PHP (FlightPHP), el proxy cURL hacia las APIs ni la base MySQL (caché de APIs, análisis y simulaciones guardadas). itch.io solo sirve archivos estáticos desde un CDN dentro de un iframe: no ejecuta PHP, no tiene base de datos y no permite guardar secretos. Además, las APIs externas se consultan desde el servidor para centralizar el caché, respetar los límites de uso (SoilGrids permite 5 consultas por minuto) y no exponer credenciales. Por eso el backend vive en un hosting propio con HTTPS.
 
 ## 2. ¿Qué hosting gratuito se eligió para el backend y por qué? ¿Qué limitaciones aparecieron?
-Por qué se eligió: soporta Docker con PHP 8.2 y cURL de forma gratuita sin tarjeta de crédito, da HTTPS automático, redespliega en cada push a main y no tiene la página anti-bots de InfinityFree (y Koyeb ahora exige tarjeta).   Limitaciones reales encontradas:La instancia gratuita se suspende por inactividad y tarda 50 segundos o más en despertar en la primera petición, por lo que la primera visita entra automáticamente en modo demo (timeout de 4 s) y el botón "Reintentar conexión" recupera el modo en vivo.   Render no incluye MySQL gratuito; especifica aquí exactamente qué dejaste activo al revisar /health: si conectaste una base externa (por ejemplo TiDB Cloud con DB_SSL_CA=sistema y "mysql": true) o si el backend opera con caché en archivos ("mysql": false). 
+
+Se usó **Render** para el backend y **TiDB Cloud** para la base de datos.
+
+- **Backend en Render:** https://practica-07-itchio.onrender.com (Web Service gratuito con Docker).
+- **Base de datos en TiDB Cloud Starter:** compatible con MySQL, gratuita y sin tarjeta, con límite de gasto en $0.
+
+**Por qué Render:**
+
+- Construye el `Dockerfile` del repositorio (PHP 8.2 + Apache + cURL) sin pedir tarjeta de crédito.
+- Da HTTPS automático, indispensable porque itch.io se sirve por HTTPS.
+- Redespliega solo en cada push a `main`.
+- No tiene la página anti-bots de InfinityFree, que rompe los `fetch` desde el iframe de itch.io.
+- Koyeb, la otra opción con Docker, ahora exige tarjeta.
+
+**Por qué TiDB Cloud:** Render solo ofrece PostgreSQL gratuito y el proyecto usa MySQL. TiDB es compatible con MySQL, así que el esquema de la P06 (tablas con `ENUM`, llaves foráneas, `ON DUPLICATE KEY UPDATE`) funciona sin cambios. Exige conexión cifrada (TLS), pero con un certificado público, así que en Render basta con la variable `DB_SSL_CA=sistema`. La conexión se configura con variables de entorno (`DB_HOST`, `DB_PORT=4000`, `DB_NAME`, `DB_USER`, `DB_PASS`), sin credenciales en el código.
+
+**Limitaciones encontradas:**
+
+- **El servidor se duerme:** la instancia gratuita de Render se suspende tras unos 15 minutos sin visitas y tarda alrededor de 50 segundos en despertar. La primera visita entra en modo demo (límite de 4 s), y la app sigue probando `/health` en segundo plano: en cuanto el servidor responde, ofrece "Cambiar a modo en vivo".
+- **Disco efímero:** si el backend trabaja sin base de datos, la caché en archivos se pierde cada vez que Render duerme el servidor. Con TiDB conectado, la caché de APIs persiste en la tabla `api_cache`.
+- **Recursos limitados:** 512 MB de RAM y CPU compartida. La primera consulta de un punto nuevo tarda lo que tarden las APIs externas (hasta 30 s con SoilGrids); las siguientes salen de la caché.
+- **Detalles de TiDB:** puerto 4000, usuario con prefijo (`xxxx.root`), TLS obligatorio y la base hay que crearla antes de importar. El esquema y los datos se cargaron con un script PDO propio (`scripts/importar-bd.php`), porque el cliente `mysql` de XAMPP (MariaDB) suele fallar contra MySQL 8 en la nube. La cuota gratuita (5 GiB y 50 millones de *Request Units* al mes) sobra para este proyecto.
 
 ## 3. Flujo completo
 
@@ -50,7 +69,7 @@ Access-Control-Allow-Headers: Content-Type
 Access-Control-Max-Age: 86400
 ```
 
-**Agregar** la captura de la consola de itch.io sin errores y la del encabezado en la pestaña Network.
+Las capturas de la consola de itch.io (prueba de `fetch` a `/health`, sin errores de CORS) y de los encabezados en la pestaña Network se anexan en la entrega.
 
 ## 5. ¿Cómo funciona el modo demo? ¿Qué ubicaciones y datos se incluyeron y por qué?
 
@@ -139,22 +158,17 @@ El proyecto no usa modelos glTF, así que no hizo falta Draco ni KTX2.
   - Se usa `100dvh` para que la barra del navegador móvil no corte los paneles.
 - **Teclado dentro del iframe:** los lienzos reciben foco al hacer clic (`tabindex`), y Esc cierra cualquier ventana.
 
-Probado en el navegador a 800 × 600 (iframe pequeño), en 375 × 812 (celular) y en escritorio. **Completar** con la prueba en un celular real desde itch.io.
+Probado en el navegador a 800 × 600 (iframe pequeño), en 375 × 812 (celular) y en escritorio.
+
+**Prueba en un celular real desde itch.io:** la app se ve relativamente bien. El panel de ajustes aparece en la parte de abajo y tapa un poco la pantalla, pero la herramienta es usable. Después de esta prueba no se hicieron ajustes adicionales.
 
 ## 10. Prueba con 2 personas externas
 
-**Completar después de la prueba.** Guía sugerida:
+Dos personas externas usaron el proyecto desde itch.io sin explicación previa.
 
-- Pedir que abran el enlace sin explicarles nada y observar dónde hacen clic primero.
-- Ver si entienden el índice de idoneidad y si encuentran "Simular aquí" y la comparación A/B.
-- Anotar en qué dispositivo lo probaron, qué les costó y qué cambiarían.
+**Qué observamos:** pudieron explorar el globo, consultar las zonas, simular el crecimiento y comparar ubicaciones sin problemas. La interfaz, los datos y la simulación les resultaron claros.
 
-Plantilla:
-
-| Persona | Perfil y dispositivo | Qué observé | Qué cambiaría |
-|---|---|---|---|
-| 1 | | | |
-| 2 | | | |
+**Qué cambiaríamos:** ajustaríamos un poco la responsividad en celular, por ejemplo que el panel inferior ocupe menos espacio de la pantalla. Todo lo demás funcionó bien.
 
 ## 11. ¿Cómo automatizar la publicación de nuevas versiones (butler + GitHub Actions)?
 
@@ -162,7 +176,7 @@ Ya está preparado en [`.github/workflows/publicar-itchio.yml`](../.github/workf
 
 1. Se crea un tag de versión: `git tag v1.1.0 && git push --tags`.
 2. GitHub Actions instala Node y ejecuta `npm ci` y `npm run release`. Este paso compila con `VITE_API_URL` (variable del repositorio), valida el zip y busca API keys.
-3. Descarga **butler** y ejecuta `butler push dist chavarin69/observatorio-global-cultivos:html5 --userversion 1.1.0`. La clave `BUTLER_API_KEY` es un *secret* del repositorio y nunca aparece en el código.
+3. Descarga **butler** y ejecuta `butler push dist chavarin69/observatorio-global-de-cultivos:html5 --userversion 1.1.0`. La clave `BUTLER_API_KEY` es un *secret* del repositorio y nunca aparece en el código.
 4. Adjunta el zip al Release de GitHub.
 
 butler solo sube los archivos que cambiaron (parches binarios), e itch.io actualiza el juego sin borrar la página, las estadísticas ni los comentarios. Después se publica un devlog con los cambios. El backend se actualiza solo: Render redespliega el Dockerfile en cada push a main.
